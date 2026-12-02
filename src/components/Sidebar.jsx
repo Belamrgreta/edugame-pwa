@@ -18,10 +18,17 @@ function Sidebar() {
             <span>📊</span> Dashboard
           </NavLink>
           <NavLink to="/tambah-soal">
-            <span>➕</span> Tambah Soal
+            <span>➕</span> Bank soal
           </NavLink>
         </nav>
+        <NavLink to="/daftar-peserta">
+  Daftar Peserta
+</NavLink>
       </div>
+
+      <button onClick={() => setActivePage("peserta")}>
+  👥 Daftar Peserta
+</button>
 
       <div className="sidebar-footer">
         <div className="avatar">AD</div>
