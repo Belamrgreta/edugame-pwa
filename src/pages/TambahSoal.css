@@ -1,0 +1,185 @@
+
+.tambah-soal-page {
+  padding: 25px;
+  color: #1e293b;
+}
+
+.tambah-soal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 25px;
+}
+
+.tambah-soal-header h2 {
+  font-size: 24px;
+  margin: 0 0 8px;
+}
+
+.tambah-soal-header p {
+  color: #8994a7;
+  font-size: 13px;
+}
+
+.btn-kembali {
+  background: white;
+  border: 1px solid #dce1ee;
+  padding: 10px 18px;
+  border-radius: 8px;
+  color: #475569;
+  cursor: pointer;
+}
+
+.tambah-soal-card {
+  max-width: 850px;
+  background: white;
+  padding: 30px;
+  border: 1px solid #edf0f6;
+  border-radius: 15px;
+  box-shadow: 0 5px 20px rgba(0, 0, 0, 0.04);
+}
+
+.tambah-soal-card form {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.soal-form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.soal-form-group label {
+  font-size: 14px;
+  font-weight: 600;
+  color: #334155;
+}
+
+.soal-form-group input,
+.soal-form-group select,
+.soal-form-group textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid #dce1ee;
+  border-radius: 9px;
+  font-size: 13px;
+  outline: none;
+  box-sizing: border-box;
+  font-family: inherit;
+  background: white;
+}
+
+.soal-form-group input:focus,
+.soal-form-group select:focus,
+.soal-form-group textarea:focus {
+  border-color: #4355e8;
+  box-shadow: 0 0 0 3px rgba(67, 85, 232, 0.08);
+}
+
+.soal-form-group textarea {
+  resize: vertical;
+}
+
+.soal-form-group small {
+  color: #e28a27;
+  font-size: 12px;
+}
+
+.jenis-soal-options {
+  display: flex;
+  gap: 12px;
+}
+
+.jenis-soal {
+  flex: 1;
+  padding: 13px;
+  border: 1px solid #dce1ee;
+  background: white;
+  color: #64748b;
+  border-radius: 9px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: 0.2s;
+}
+
+.jenis-soal.active {
+  background: #eef0ff;
+  border-color: #4355e8;
+  color: #4355e8;
+}
+
+.pilihan-jawaban {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.pilihan-jawaban span {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #eef0ff;
+  color: #4355e8;
+  border-radius: 8px;
+  font-weight: 700;
+}
+
+.pilihan-jawaban input {
+  flex: 1;
+}
+
+.soal-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  padding-top: 20px;
+  border-top: 1px solid #edf0f6;
+}
+
+.soal-form-actions button {
+  padding: 12px 23px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.btn-batal-soal {
+  background: white;
+  border: 1px solid #dce1ee;
+  color: #64748b;
+}
+
+.btn-simpan-soal {
+  background: #4355e8;
+  border: none;
+  color: white;
+}
+
+.btn-simpan-soal:hover {
+  background: #3042c9;
+}
+
+.btn-simpan-soal:disabled {
+  background: #aab2d9;
+  cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+  .tambah-soal-header {
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .tambah-soal-card {
+    padding: 18px;
+  }
+
+  .jenis-soal-options {
+    flex-direction: column;
+  }
+}
