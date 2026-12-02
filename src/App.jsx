@@ -5,7 +5,7 @@ import Sidebar from "./components/Sidebar.jsx";
 import Navbar from "./components/Navbar.jsx";
 
 import Dashboard from "./pages/Dashboard.jsx";
-import TambahSoal from "./pages/BankSoal.jsx";
+import TambahSoal from "./pages/TambahSoal.jsx";
 
 import "./App.css";
 
