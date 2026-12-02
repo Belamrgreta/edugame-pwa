@@ -18,7 +18,7 @@ function Sidebar() {
             <span>📊</span> Dashboard
           </NavLink>
           <NavLink to="/tambah-soal">
-            <span>➕</span> Tambah Soal
+            <span>➕</span> Bank soal
           </NavLink>
         </nav>
       </div>
