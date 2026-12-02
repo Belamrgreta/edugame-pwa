@@ -1,161 +1,178 @@
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 
-import React, { useState } from "react";
-import "./TambahSoal.jsx";
-
-function TambahSoal() {
-  const [jenisSoal, setJenisSoal] = useState("pilihan_ganda");
-
+function TambahSoal({ tambahSoal }) {
+  const navigate = useNavigate();
   const [pertanyaan, setPertanyaan] = useState("");
-  const [kategori, setKategori] = useState("Pengetahuan Umum");
+  const [kategori, setKategori] = useState("Umum");
+  const [jenisSoal, setJenisSoal] = useState("Pilihan Ganda");
+  const [opsiA, setOpsiA] = useState("");
+  const [opsiB, setOpsiB] = useState("");
+  const [opsiC, setOpsiC] = useState("");
+  const [opsiD, setOpsiD] = useState("");
   const [jawabanBenar, setJawabanBenar] = useState("");
-  const [pilihan, setPilihan] = useState({
-    A: "",
-    B: "",
-    C: "",
-    D: ""
-  });
+  const [pesanError, setPesanError] = useState("");
 
-  const handlePilihan = (huruf, nilai) => {
-    setPilihan({
-      ...pilihan,
-      [huruf]: nilai
-    });
-  };
-
-  const handleSimpan = (e) => {
+  const handleSubmit = (e) => {
     e.preventDefault();
 
-    const soalBaru = {
-      id: Date.now(),
-      pertanyaan,
-      kategori,
-      jenisSoal,
-      pilihan: jenisSoal === "pilihan_ganda" ? pilihan : null,
-      jawabanBenar
-    };
+    if (!pertanyaan.trim() || !jawabanBenar) {
+      setPesanError("Pertanyaan dan jawaban benar wajib diisi.");
+      return;
+    }
 
-    const dataLama = JSON.parse(
-      localStorage.getItem("dataSoal") || "[]"
-    );
+    if (typeof tambahSoal === "function") {
+      tambahSoal({
+        id: Date.now(),
+        pertanyaan: pertanyaan.trim(),
+        kategori,
+        jenisSoal,
+        opsi: {
+          A: opsiA.trim(),
+          B: opsiB.trim(),
+          C: opsiC.trim(),
+          D: opsiD.trim(),
+        },
+        jawabanBenar,
+      });
+    }
 
-    localStorage.setItem(
-      "dataSoal",
-      JSON.stringify([...dataLama, soalBaru])
-    );
-
-    alert("Soal berhasil disimpan!");
-
-    setPertanyaan("");
-    setJawabanBenar("");
-    setPilihan({ A: "", B: "", C: "", D: "" });
+    navigate("/");
   };
 
   return (
-    <div className="soal-container">
-      <div className="soal-card">
-        <h3>Tambah Soal Baru</h3>
-        <p>Isi detail pertanyaan, kategori, dan kunci jawaban.</p>
+    <section className="page-content">
+      <div className="form-card">
+        <div className="table-heading">
+          <div>
+            <h3>Tambah Soal Baru</h3>
+            <p>Isi detail pertanyaan, kategori, dan kunci jawaban.</p>
+          </div>
+        </div>
 
-        <form onSubmit={handleSimpan}>
+        {pesanError && <p className="error-text">{pesanError}</p>}
 
-          <label>Pertanyaan</label>
-          <textarea
-            placeholder="Tuliskan pertanyaan kuis di sini..."
-            value={pertanyaan}
-            onChange={(e) => setPertanyaan(e.target.value)}
-            required
-          />
+        <form onSubmit={handleSubmit}>
+          <div className="form-group">
+            <label htmlFor="pertanyaan">Pertanyaan</label>
+            <textarea
+              id="pertanyaan"
+              rows="3"
+              value={pertanyaan}
+              onChange={(e) => setPertanyaan(e.target.value)}
+              placeholder="Tuliskan pertanyaan kuis di sini..."
+            />
+          </div>
 
-          <label>Kategori Mata Pelajaran</label>
-          <select
-            value={kategori}
-            onChange={(e) => setKategori(e.target.value)}
-          >
-            <option>Pengetahuan Umum</option>
-            <option>Matematika</option>
-            <option>Bahasa Indonesia</option>
-            <option>IPA</option>
-            <option>IPS</option>
-            <option>Informatika</option>
-          </select>
-
-          <label>Jenis Soal</label>
-          <select
-            value={jenisSoal}
-            onChange={(e) => {
-              setJenisSoal(e.target.value);
-              setJawabanBenar("");
-            }}
-          >
-            <option value="pilihan_ganda">Pilihan Ganda</option>
-            <option value="essay">Essay</option>
-          </select>
-
-          {jenisSoal === "pilihan_ganda" && (
-            <div className="pilihan-area">
-              <h4>Pilihan Jawaban</h4>
-
-              {["A", "B", "C", "D"].map((huruf) => (
-                <div className="pilihan-item" key={huruf}>
-                  <label>Jawaban {huruf}</label>
-                  <input
-                    type="text"
-                    placeholder={`Masukkan pilihan ${huruf}...`}
-                    value={pilihan[huruf]}
-                    onChange={(e) =>
-                      handlePilihan(huruf, e.target.value)
-                    }
-                    required
-                  />
-                </div>
-              ))}
-
-              <label>Jawaban Benar</label>
+          <div className="form-row-2">
+            <div className="form-group">
+              <label htmlFor="kategori">Kategori Mata Pelajaran</label>
               <select
-                value={jawabanBenar}
-                onChange={(e) => setJawabanBenar(e.target.value)}
-                required
+                id="kategori"
+                value={kategori}
+                onChange={(e) => setKategori(e.target.value)}
               >
-                <option value="">Pilih jawaban benar</option>
-                {["A", "B", "C", "D"].map((huruf) => (
-                  <option key={huruf} value={huruf}>
-                    Jawaban {huruf}
-                  </option>
-                ))}
+                <option value="Umum">Pengetahuan Umum</option>
+                <option value="Matematika">Matematika</option>
+                <option value="IPA">Ilmu Pengetahuan Alam (IPA)</option>
+                <option value="Informatika">Informatika</option>
               </select>
             </div>
-          )}
 
-          {jenisSoal === "essay" && (
-            <div className="essay-area">
-              <h4>Kunci Jawaban Essay</h4>
-              <textarea
-                placeholder="Tuliskan pedoman atau kunci jawaban essay..."
-                value={jawabanBenar}
-                onChange={(e) => setJawabanBenar(e.target.value)}
-                required
+            <div className="form-group">
+              <label htmlFor="jenisSoal">Jenis Soal</label>
+              <select
+                id="jenisSoal"
+                value={jenisSoal}
+                onChange={(e) => setJenisSoal(e.target.value)}
+              >
+                <option value="Pilihan Ganda">Pilihan Ganda</option>
+                <option value="Benar / Salah">Benar / Salah</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="table-heading">
+            <div>
+              <h3>Pilihan Jawaban</h3>
+              <p>Lengkapi opsi jawaban lalu pilih kunci jawaban yang benar.</p>
+            </div>
+          </div>
+
+          <div className="opsi-grid">
+            <div className="form-group">
+              <label htmlFor="opsiA">Jawaban A</label>
+              <input
+                id="opsiA"
+                type="text"
+                value={opsiA}
+                onChange={(e) => setOpsiA(e.target.value)}
+                placeholder="Masukkan pilihan A..."
               />
             </div>
-          )}
 
-          <div className="tombol-area">
-            <button
-              type="button"
-              className="btn-batal"
-              onClick={() => window.history.back()}
+            <div className="form-group">
+              <label htmlFor="opsiB">Jawaban B</label>
+              <input
+                id="opsiB"
+                type="text"
+                value={opsiB}
+                onChange={(e) => setOpsiB(e.target.value)}
+                placeholder="Masukkan pilihan B..."
+              />
+            </div>
+
+            <div className="form-group">
+              <label htmlFor="opsiC">Jawaban C</label>
+              <input
+                id="opsiC"
+                type="text"
+                value={opsiC}
+                onChange={(e) => setOpsiC(e.target.value)}
+                placeholder="Masukkan pilihan C..."
+              />
+            </div>
+
+            <div className="form-group">
+              <label htmlFor="opsiD">Jawaban D</label>
+              <input
+                id="opsiD"
+                type="text"
+                value={opsiD}
+                onChange={(e) => setOpsiD(e.target.value)}
+                placeholder="Masukkan pilihan D..."
+              />
+            </div>
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="jawabanBenar">Jawaban Benar</label>
+            <select
+              id="jawabanBenar"
+              value={jawabanBenar}
+              onChange={(e) => setJawabanBenar(e.target.value)}
             >
-              Batal
-            </button>
+              <option value="">Pilih jawaban benar</option>
+              <option value="A">Pilihan A</option>
+              <option value="B">Pilihan B</option>
+              <option value="C">Pilihan C</option>
+              <option value="D">Pilihan D</option>
+            </select>
+          </div>
 
-            <button type="submit" className="btn-simpan">
+          <div className="form-actions">
+            <Link to="/" className="btn-secondary">
+              Batal
+            </Link>
+            <button type="submit" className="btn-primary">
               Simpan Soal
             </button>
           </div>
-
         </form>
       </div>
-    </div>
+    </section>
   );
 }
 
 export default TambahSoal;
+
