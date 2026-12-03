@@ -63,6 +63,7 @@ function App() {
             <Route path="/sesi-game" element={<SesiGame />} />
             <Route path="/pengaturan" element={<Pengaturan />} />
             <Route path="/Kelas-Siswa" element={<KelasSiswa />} />
+            <Route path="/Laporan" element={<Laporan />} />
           </Routes>
         </main>
       </div>
