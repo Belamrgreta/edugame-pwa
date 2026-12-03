@@ -9,11 +9,7 @@ import Dashboard from "./pages/Dashboard.jsx";
 import BankSoal from "./pages/BankSoal.jsx";
 import TambahSoal from "./pages/TambahSoal.jsx";
 import SesiGame from "./pages/SesiGame.jsx";
-<<<<<<< HEAD
 import Pengaturan from "./pages/Pengaturan.jsx";
-=======
-import KelasSiswa from "./pages/KelasSiswa";
->>>>>>> main
 
 import "./App.css";
 
@@ -82,11 +78,6 @@ function App() {
               path="*"
               element={<Navigate to="/" replace />}
             />
-<<<<<<< HEAD
-=======
-            <Route path="/sesi-game" element={<SesiGame />} />
-            <Route path="/kelas-siswa" element={<KelasSiswa />} />
->>>>>>> main
           </Routes>
         </main>
       </div>
