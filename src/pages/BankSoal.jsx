@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -19,25 +18,6 @@ function BankSoal() {
 
     const cocokKategori =
       kategori === "Semua" || kuis.kategori === kategori;
-=======
-import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import "./BankSoal.css";
-
-function BankSoal() {
-  const navigate = useNavigate();
-
-  const [search, setSearch] = useState("");
-  const [kategori, setKategori] = useState("Semua");
-
-  // Data awal masih kosong
-  const [daftarKuis] = useState([]);
-
-  const hasilFilter = daftarKuis.filter((kuis) => {
-    const cocokSearch = kuis.nama.toLowerCase().includes(search.toLowerCase());
-
-    const cocokKategori = kategori === "Semua" || kuis.kategori === kategori;
->>>>>>> main
 
     return cocokSearch && cocokKategori;
   });
