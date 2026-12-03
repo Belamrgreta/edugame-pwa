@@ -8,14 +8,9 @@ import Dashboard from "./pages/Dashboard.jsx";
 import BankSoal from "./pages/BankSoal.jsx";
 import TambahSoal from "./pages/TambahSoal.jsx";
 import SesiGame from "./pages/SesiGame.jsx";
-<<<<<<< HEAD
 import Pengaturan from "./pages/Pengaturan.jsx";
 import KelasSiswa from "./pages/KelasSiswa.jsx";
 import Laporan from "./pages/Laporan.jsx";
-=======
-import Laporan from "./pages/Laporan.jsx";
-import KelasSiswa from "./pages/KelasSiswa.jsx";
->>>>>>> main
 
 import "./App.css";
 
@@ -66,14 +61,9 @@ function App() {
               element={<TambahSoal tambahSoal={tambahSoal} />}
             />
             <Route path="/sesi-game" element={<SesiGame />} />
-<<<<<<< HEAD
             <Route path="/pengaturan" element={<Pengaturan />} />
             <Route path="/Kelas-Siswa" element={<KelasSiswa />} />
             <Route path="/Laporan" element={<Laporan />} />
-=======
-            <Route path="/laporan" element={<Laporan />} />
-            <Route path="/Kelas-Siswa" element={<KelasSiswa />} />
->>>>>>> main
           </Routes>
         </main>
       </div>
