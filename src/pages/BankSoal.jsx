@@ -12,22 +12,25 @@ function BankSoal() {
   const [daftarKuis] = useState([]);
 
   const hasilFilter = daftarKuis.filter((kuis) => {
-    const cocokSearch = kuis.nama.toLowerCase().includes(search.toLowerCase());
+    const cocokSearch =
+      kuis.nama.toLowerCase().includes(search.toLowerCase());
 
-    const cocokKategori = kategori === "Semua" || kuis.kategori === kategori;
+    const cocokKategori =
+      kategori === "Semua" || kuis.kategori === kategori;
 
     return cocokSearch && cocokKategori;
   });
 
   return (
     <section className="bank-soal-page">
+
       {/* HEADER */}
       <div className="bank-header">
         <div>
           <h2>Bank Soal</h2>
           <p>
-            Kuis adalah kumpulan soal per bab. Satu kuis bisa dipakai di banyak
-            sesi game.
+            Kuis adalah kumpulan soal per bab.
+            Satu kuis bisa dipakai di banyak sesi game.
           </p>
         </div>
 
@@ -59,16 +62,21 @@ function BankSoal() {
 
         {/* FILTER KATEGORI */}
         <div className="bank-filter">
-          {["Semua", "Matematika", "Biologi", "Sejarah"].map((item) => (
-            <button
-              key={item}
-              className={kategori === item ? "active" : ""}
-              onClick={() => setKategori(item)}
-            >
-              {item}
-            </button>
-          ))}
+          {["Semua", "Matematika", "Biologi", "Sejarah"].map(
+            (item) => (
+              <button
+                key={item}
+                className={
+                  kategori === item ? "active" : ""
+                }
+                onClick={() => setKategori(item)}
+              >
+                {item}
+              </button>
+            )
+          )}
         </div>
+
       </div>
 
       {/* DAFTAR KUIS */}
@@ -81,14 +89,18 @@ function BankSoal() {
                   {kuis.kategori.substring(0, 2).toUpperCase()}
                 </div>
 
-                <span className="kuis-status">Siap</span>
+                <span className="kuis-status">
+                  Siap
+                </span>
               </div>
 
               <h3>{kuis.nama}</h3>
 
               <p>{kuis.kategori}</p>
 
-              <div className="kuis-info">{kuis.jumlahSoal} soal</div>
+              <div className="kuis-info">
+                {kuis.jumlahSoal} soal
+              </div>
 
               <div className="kuis-card-actions">
                 <button>Lihat Soal</button>
@@ -101,12 +113,14 @@ function BankSoal() {
             <div className="bank-empty-icon">📚</div>
             <h3>Belum Ada Kuis</h3>
             <p>
-              Belum ada kuis yang tersedia. Silakan buat kuis baru untuk mulai
-              mengelola soal.
+              Belum ada kuis yang tersedia.
+              Silakan buat kuis baru untuk mulai mengelola soal.
             </p>
           </div>
         )}
+
       </div>
+
     </section>
   );
 }
