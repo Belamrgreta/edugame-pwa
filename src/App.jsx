@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 
@@ -10,6 +9,7 @@ import BankSoal from "./pages/BankSoal.jsx";
 import TambahSoal from "./pages/TambahSoal.jsx";
 import SesiGame from "./pages/SesiGame.jsx";
 import Pengaturan from "./pages/Pengaturan.jsx";
+import KelasSiswa from "./pages/KelasSiswa.jsx";
 
 import "./App.css";
 
@@ -30,7 +30,7 @@ function App() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(soal));
     } catch {
-      // Abaikan jika penyimpanan penuh
+      // Abaikan jika penyimpanan penuh atau diblokir
     }
   }, [soal]);
 
@@ -48,36 +48,20 @@ function App() {
           <Navbar />
 
           <Routes>
-            <Route
-              path="/"
-              element={<Dashboard soal={soal} />}
-            />
-
-            <Route
-              path="/bank-soal"
-              element={<BankSoal />}
-            />
-
+            <Route path="/" element={<Dashboard soal={soal} />} />
             <Route
               path="/tambah-soal"
               element={<TambahSoal tambahSoal={tambahSoal} />}
             />
-
+            <Route path="*" element={<Navigate to="/" replace />} />
+            <Route path="/bank-soal" element={<BankSoal />} />
             <Route
-              path="/sesi-game"
-              element={<SesiGame />}
+              path="/tambah-soal"
+              element={<TambahSoal tambahSoal={tambahSoal} />}
             />
-
-            {/* HALAMAN PENGATURAN */}
-            <Route
-              path="/pengaturan"
-              element={<Pengaturan />}
-            />
-
-            <Route
-              path="*"
-              element={<Navigate to="/" replace />}
-            />
+            <Route path="/sesi-game" element={<SesiGame />} />
+            <Route path="/pengaturan" element={<Pengaturan />} />
+            <Route path="/Kelas-Siswa" element={<KelasSiswa />} />
           </Routes>
         </main>
       </div>
