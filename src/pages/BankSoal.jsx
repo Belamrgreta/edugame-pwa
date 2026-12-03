@@ -1,3 +1,7 @@
+<<<<<<< HEAD
+=======
+
+>>>>>>> origin/main
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "./BankSoal.css";
@@ -125,4 +129,8 @@ function BankSoal() {
   );
 }
 
+<<<<<<< HEAD
 export default BankSoal;
+=======
+export default BankSoal;
+>>>>>>> origin/main
