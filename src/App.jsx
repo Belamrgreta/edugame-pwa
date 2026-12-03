@@ -9,6 +9,7 @@ import BankSoal from "./pages/BankSoal.jsx";
 import TambahSoal from "./pages/TambahSoal.jsx";
 import SesiGame from "./pages/SesiGame.jsx";
 import Laporan from "./pages/Laporan.jsx";
+import KelasSiswa from "./pages/KelasSiswa.jsx";
 
 import "./App.css";
 
@@ -60,6 +61,7 @@ function App() {
             />
             <Route path="/sesi-game" element={<SesiGame />} />
             <Route path="/laporan" element={<Laporan />} />
+            <Route path="/Kelas-Siswa" element={<KelasSiswa />} />
           </Routes>
         </main>
       </div>
