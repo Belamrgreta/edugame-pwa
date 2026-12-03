@@ -450,4 +450,28 @@ tbody tr:hover {
   .page-content {
     padding: 20px;
   }
+
+  .form-row-2 {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+}
+
+.opsi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.opsi-grid .form-group {
+  margin-bottom: 0;
+}
+
+@media (max-width: 640px) {
+  .form-row-2,
+  .opsi-grid {
+    grid-template-columns: 1fr;
+  }
+}
 }
