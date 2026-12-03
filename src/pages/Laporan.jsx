@@ -1,6 +1,6 @@
 
 import React, { useState } from "react";
-import "./Laporan.jsx";
+import "./Laporan.css";
 
 function Laporan() {
   const [kelas, setKelas] = useState("XII IPA 2");
