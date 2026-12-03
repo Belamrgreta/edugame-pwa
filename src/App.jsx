@@ -5,8 +5,11 @@ import Sidebar from "./components/Sidebar.jsx";
 import Navbar from "./components/Navbar.jsx";
 
 import Dashboard from "./pages/Dashboard.jsx";
-import TambahSoal from "./pages/BankSoal.jsx";
-import BankSoal from "./pages/BankSoal";
+import BankSoal from "./pages/BankSoal.jsx";
+import TambahSoal from "./pages/TambahSoal.jsx";
+import SesiGame from "./pages/SesiGame.jsx";
+import Laporan from "./pages/Laporan.jsx";
+
 import "./App.css";
 
 const STORAGE_KEY = "edugame_soal";
@@ -51,6 +54,12 @@ function App() {
             />
             <Route path="*" element={<Navigate to="/" replace />} />
             <Route path="/bank-soal" element={<BankSoal />} />
+            <Route
+              path="/tambah-soal"
+              element={<TambahSoal tambahSoal={tambahSoal} />}
+            />
+            <Route path="/sesi-game" element={<SesiGame />} />
+            <Route path="/laporan" element={<Laporan />} />
           </Routes>
         </main>
       </div>

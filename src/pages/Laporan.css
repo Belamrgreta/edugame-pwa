@@ -1,0 +1,425 @@
+
+.laporan-page {
+  width: 100%;
+  padding: 10px 5px 30px;
+  color: #26334a;
+  font-family: Arial, sans-serif;
+}
+
+/* HEADER */
+.laporan-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 22px;
+}
+
+.laporan-header h1 {
+  font-size: 27px;
+  margin: 0 0 5px;
+  font-weight: 700;
+  color: #17243b;
+}
+
+.laporan-header p {
+  margin: 0;
+  font-size: 12px;
+  color: #8993a5;
+}
+
+.laporan-export {
+  display: flex;
+  gap: 9px;
+}
+
+.laporan-export button {
+  border: none;
+  padding: 10px 15px;
+  border-radius: 7px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.btn-export-excel {
+  background: #fff;
+  color: #45546b;
+  border: 1px solid #e3e8f0 !important;
+}
+
+.btn-export-pdf {
+  background: #3263e9;
+  color: white;
+}
+
+.laporan-export button:hover {
+  transform: translateY(-2px);
+  opacity: 0.9;
+}
+
+/* FILTER */
+.laporan-filter {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: white;
+  border: 1px solid #edf0f5;
+  padding: 13px;
+  border-radius: 12px;
+  margin-bottom: 17px;
+}
+
+.filter-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 115px;
+}
+
+.filter-item label {
+  font-size: 10px;
+  color: #8792a5;
+}
+
+.filter-item select {
+  padding: 9px 10px;
+  border: 1px solid #e4e8ef;
+  border-radius: 7px;
+  outline: none;
+  color: #344158;
+  background: white;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+/* STATISTIK */
+.laporan-statistik {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 17px;
+}
+
+.statistik-card {
+  background: white;
+  padding: 15px;
+  border: 1px solid #edf0f5;
+  border-radius: 12px;
+  min-width: 0;
+  box-shadow: 0 2px 8px rgba(35, 53, 85, 0.025);
+}
+
+.statistik-card p {
+  font-size: 11px;
+  color: #8993a5;
+  margin: 0 0 7px;
+}
+
+.statistik-card h2 {
+  font-size: 25px;
+  color: #26334a;
+  margin: 0 0 5px;
+}
+
+.statistik-card span {
+  font-size: 10px;
+  color: #21a477;
+}
+
+.statistik-card .warning-text {
+  color: #e48a39;
+}
+
+/* CARD UMUM */
+.laporan-card {
+  background: white;
+  border: 1px solid #edf0f5;
+  border-radius: 14px;
+  padding: 17px;
+  box-shadow: 0 2px 8px rgba(35, 53, 85, 0.025);
+  min-width: 0;
+}
+
+.laporan-card h3 {
+  margin: 0 0 7px;
+  color: #25334a;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.laporan-subtitle {
+  font-size: 10px;
+  color: #9aa3b2;
+  margin: 0;
+}
+
+/* GRID GRAFIK DAN SISWA */
+.laporan-content-grid {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 13px;
+  margin-bottom: 17px;
+}
+
+/* GRAFIK */
+.grafik-card {
+  min-height: 290px;
+}
+
+.grafik-area {
+  height: 175px;
+  display: flex;
+  justify-content: space-around;
+  align-items: flex-end;
+  gap: 13px;
+  padding: 15px 15px 0;
+}
+
+.grafik-column {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+.grafik-value {
+  font-size: 10px;
+  font-weight: 700;
+  color: #3d485e;
+  margin-bottom: 5px;
+}
+
+.grafik-bar-wrapper {
+  height: 125px;
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  border-bottom: 1px solid #e8ecf3;
+}
+
+.grafik-bar {
+  width: 75%;
+  max-width: 55px;
+  background: #3263e9;
+  border-radius: 7px 7px 0 0;
+  transition: height 0.4s ease;
+}
+
+.grafik-bar.bar-warning {
+  background: #f47720;
+}
+
+.grafik-label {
+  font-size: 10px;
+  font-weight: 600;
+  color: #58647a;
+  padding-top: 7px;
+}
+
+.grafik-catatan {
+  background: #fff8e9;
+  color: #9b7137;
+  border-radius: 8px;
+  padding: 10px;
+  font-size: 10px;
+  line-height: 1.5;
+  margin-top: 13px;
+}
+
+/* SISWA */
+.siswa-card {
+  min-height: 290px;
+}
+
+.siswa-list {
+  margin-top: 15px;
+}
+
+.siswa-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 11px 0;
+  border-bottom: 1px solid #f0f2f6;
+}
+
+.siswa-item:last-child {
+  border-bottom: none;
+}
+
+.siswa-avatar {
+  width: 29px;
+  height: 29px;
+  border-radius: 9px;
+  background: #f0f3fa;
+  color: #65748e;
+  font-size: 10px;
+  font-weight: 700;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.siswa-detail {
+  flex: 1;
+  min-width: 0;
+}
+
+.siswa-detail h4 {
+  margin: 0 0 4px;
+  font-size: 10px;
+  color: #344158;
+}
+
+.siswa-detail p {
+  margin: 0;
+  font-size: 9px;
+  line-height: 1.5;
+  color: #929bad;
+}
+
+.siswa-nilai {
+  font-size: 11px;
+  color: #dc6b48;
+}
+
+/* TABEL SOAL */
+.soal-card {
+  margin-top: 2px;
+}
+
+.tabel-responsive {
+  width: 100%;
+  overflow-x: auto;
+  margin-top: 12px;
+}
+
+.laporan-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.laporan-table th {
+  font-size: 10px;
+  color: #8d97a9;
+  font-weight: 600;
+  padding: 11px 9px;
+  border-bottom: 1px solid #edf0f5;
+}
+
+.laporan-table td {
+  padding: 12px 9px;
+  border-bottom: 1px solid #f0f2f6;
+  font-size: 10px;
+  color: #59667c;
+  line-height: 1.5;
+}
+
+.laporan-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.bloom-badge {
+  background: #f1f3f9;
+  color: #65738b;
+  padding: 4px 8px;
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.nilai-benar {
+  color: #e46d43 !important;
+  font-weight: 700;
+}
+
+.btn-tinjau {
+  border: none;
+  background: transparent;
+  color: #3263e9;
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-tinjau:hover {
+  text-decoration: underline;
+}
+
+/* RESPONSIVE */
+@media (max-width: 900px) {
+  .laporan-statistik {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .laporan-content-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .laporan-page {
+    padding: 10px;
+  }
+
+  .laporan-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .laporan-filter {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .filter-item {
+    width: 100%;
+  }
+
+  .laporan-statistik {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .laporan-export {
+    width: 100%;
+  }
+
+  .laporan-export button {
+    flex: 1;
+  }
+
+  .grafik-area {
+    gap: 7px;
+    padding-left: 3px;
+    padding-right: 3px;
+  }
+}
+
+/* CETAK / PDF */
+@media print {
+  body {
+    background: white !important;
+  }
+
+  .laporan-page {
+    padding: 0;
+  }
+
+  .laporan-export {
+    display: none;
+  }
+
+  .laporan-card,
+  .statistik-card {
+    box-shadow: none;
+    break-inside: avoid;
+  }
+}
