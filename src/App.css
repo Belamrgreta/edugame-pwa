@@ -474,4 +474,350 @@ tbody tr:hover {
     grid-template-columns: 1fr;
   }
 }
+.ks-page {
+  padding: 28px 32px;
+  background: #f5f7fb;
+  min-height: 100vh;
+}
+
+.ks-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.ks-title {
+  margin: 0 0 6px;
+  font-size: 28px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.ks-subtitle {
+  margin: 0;
+  font-size: 14px;
+  color: #64748b;
+}
+
+.ks-toast {
+  background: #eff6ff;
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+  padding: 8px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.ks-layout {
+  display: grid;
+  grid-template-columns: 270px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.ks-sidebar-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ks-panel-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.ks-panel-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.ks-class-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ks-class-card {
+  width: 100%;
+  text-align: left;
+  background: #ffffff;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 14px 16px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.ks-class-card.is-active {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+}
+
+.ks-class-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 6px;
+}
+
+.ks-class-name {
+  font-size: 16px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.ks-class-count {
+  font-size: 13px;
+  color: #64748b;
+}
+
+.ks-class-code {
+  font-size: 13px;
+  color: #64748b;
+}
+
+.ks-class-code strong {
+  color: #1e293b;
+}
+
+.ks-detail-card {
+  background: #ffffff;
+  border-radius: 18px;
+  padding: 24px;
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+  border: 1px solid #eef2f6;
+}
+
+.ks-detail-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.ks-detail-title {
+  margin: 0 0 6px;
+  font-size: 22px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.ks-detail-meta {
+  margin: 0;
+  font-size: 13px;
+  color: #64748b;
+}
+
+.ks-action-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ks-btn-primary {
+  background: #2563eb;
+  color: #ffffff;
+  border: none;
+  border-radius: 10px;
+  padding: 9px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ks-btn-primary:hover {
+  background: #1d4ed8;
+}
+
+.ks-btn-outline {
+  background: #ffffff;
+  color: #334155;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 9px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.ks-btn-outline:hover {
+  background: #f8fafc;
+}
+
+.ks-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.ks-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 640px;
+}
+
+.ks-table th {
+  text-align: left;
+  font-size: 12px;
+  font-weight: 600;
+  color: #64748b;
+  padding: 12px 14px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.ks-table td {
+  padding: 14px;
+  border-bottom: 1px solid #f1f5f9;
+  font-size: 14px;
+  vertical-align: middle;
+}
+
+.ks-nama-siswa {
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.ks-muted {
+  color: #64748b;
+}
+
+.ks-tim-badge {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.tim-komering {
+  background: #e0e7ff;
+  color: #3730a3;
+}
+
+.tim-ogan {
+  background: #ffedd5;
+  color: #c2410c;
+}
+
+.tim-lematang {
+  background: #d1fae5;
+  color: #047857;
+}
+
+.tim-musi {
+  background: #fce7f3;
+  color: #be185d;
+}
+
+.ks-akun-aktif {
+  color: #15803d;
+  font-weight: 500;
+  font-size: 13px;
+}
+
+.ks-akun-belum {
+  color: #b45309;
+  font-weight: 500;
+  font-size: 13px;
+}
+
+.ks-aksi-cell {
+  white-space: nowrap;
+  text-align: right;
+}
+
+.ks-btn-mini {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  color: #334155;
+  border-radius: 8px;
+  padding: 5px 10px;
+  font-size: 12px;
+  cursor: pointer;
+  margin-left: 6px;
+}
+
+.ks-btn-hapus {
+  color: #dc2626;
+  border-color: #fecaca;
+}
+
+.ks-empty {
+  text-align: center;
+  padding: 28px 16px !important;
+  color: #64748b;
+}
+
+.ks-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 1000;
+}
+
+.ks-modal {
+  background: #ffffff;
+  border-radius: 16px;
+  padding: 24px;
+  width: 100%;
+  max-width: 440px;
+  box-shadow: 0 20px 40px rgba(15, 23, 42, 0.18);
+}
+
+.ks-modal h3 {
+  margin: 0 0 16px;
+  font-size: 18px;
+  color: #0f172a;
+}
+
+.ks-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+  flex: 1;
+}
+
+.ks-field label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #334155;
+}
+
+.ks-field input,
+.ks-field select {
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 9px 12px;
+  font-size: 14px;
+}
+
+.ks-field-row {
+  display: flex;
+  gap: 12px;
+}
+
+.ks-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+@media (max-width: 900px) {
+  .ks-layout {
+    grid-template-columns: 1fr;
+  }
+}
 }

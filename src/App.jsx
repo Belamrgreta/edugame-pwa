@@ -8,7 +8,11 @@ import Dashboard from "./pages/Dashboard.jsx";
 import BankSoal from "./pages/BankSoal.jsx";
 import TambahSoal from "./pages/TambahSoal.jsx";
 import SesiGame from "./pages/SesiGame.jsx";
+<<<<<<< HEAD
 import Laporan from "./pages/Laporan.jsx";
+=======
+import KelasSiswa from "./pages/KelasSiswa";
+>>>>>>> main
 
 import "./App.css";
 
@@ -59,7 +63,11 @@ function App() {
               element={<TambahSoal tambahSoal={tambahSoal} />}
             />
             <Route path="/sesi-game" element={<SesiGame />} />
+<<<<<<< HEAD
             <Route path="/laporan" element={<Laporan />} />
+=======
+            <Route path="/kelas-siswa" element={<KelasSiswa />} />
+>>>>>>> main
           </Routes>
         </main>
       </div>
