@@ -1,0 +1,50 @@
+import { Routes, Route, Navigate } from "react-router-dom";
+
+import GuruLayout from "./layouts/GuruLayout";
+import ArenaLayout from "./layouts/ArenaLayout";
+
+// Halaman guru
+import Dashboard from "./pages/guru/Dashboard";
+import BankSoal from "./pages/guru/BankSoal";
+import TambahSoal from "./pages/guru/TambahSoal";
+import KuisBaru from "./pages/guru/KuisBaru";
+import SesiGame from "./pages/guru/SesiGame";
+import KelasSiswa from "./pages/guru/KelasSiswa";
+import Laporan from "./pages/guru/Laporan";
+import Pengaturan from "./pages/guru/Pengaturan";
+
+function AppRouter() {
+  return (
+    <Routes>
+      <Route path="/" element={<Navigate to="/guru" replace />} />
+
+      {/* Halaman guru */}
+      <Route path="/guru" element={<GuruLayout />}>
+        <Route index element={<Dashboard />} />
+
+        <Route path="bank-soal" element={<BankSoal />} />
+
+        <Route path="soal/baru" element={<TambahSoal />} />
+
+        <Route path="soal/:id/edit" element={<TambahSoal />} />
+
+        <Route path="kuis/baru" element={<KuisBaru />} />
+
+        <Route path="sesi" element={<SesiGame />} />
+
+        <Route path="kelas" element={<KelasSiswa />} />
+
+        <Route path="laporan" element={<Laporan />} />
+
+        <Route path="pengaturan" element={<Pengaturan />} />
+      </Route>
+
+      {/* Halaman smartboard */}
+      <Route path="/arena" element={<ArenaLayout />}>
+        <Route index element={<div>Smartboard DOLAN</div>} />
+      </Route>
+    </Routes>
+  );
+}
+
+export default AppRouter;
