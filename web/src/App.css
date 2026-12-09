@@ -427,12 +427,14 @@ tbody tr:hover {
 }
 
 @media (max-width: 720px) {
-  .app-container {
+  .app-container,
+  .guru-layout {
     flex-direction: column;
   }
 
   .sidebar {
     width: 100%;
+    min-height: auto;
     padding: 18px;
   }
 
@@ -450,22 +452,6 @@ tbody tr:hover {
   .page-content {
     padding: 20px;
   }
-
-  .form-row-2 {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 16px;
-}
-
-.opsi-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 14px;
-  margin-bottom: 18px;
-}
-
-.opsi-grid .form-group {
-  margin-bottom: 0;
 }
 
 @media (max-width: 640px) {
@@ -473,7 +459,16 @@ tbody tr:hover {
   .opsi-grid {
     grid-template-columns: 1fr;
   }
+
+  .navbar {
+    padding: 16px 20px;
+  }
+
+  .guru-main {
+    padding: 16px;
+  }
 }
+
 .ks-page {
   padding: 28px 32px;
   background: #f5f7fb;
@@ -820,4 +815,63 @@ tbody tr:hover {
     grid-template-columns: 1fr;
   }
 }
+/* APP ROOT & GURU LAYOUT */
+html,
+body,
+#root {
+  width: 100%;
+  min-height: 100%;
+  margin: 0;
+}
+
+body {
+  min-width: 320px;
+}
+
+.guru-layout {
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  min-height: 100vh;
+  background: #f4f7fc;
+}
+
+.guru-layout > .sidebar {
+  flex: 0 0 248px;
+  width: 248px;
+  min-height: 100vh;
+}
+
+.guru-content {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 100vh;
+}
+
+.guru-content > .navbar {
+  flex: 0 0 auto;
+  width: 100%;
+}
+
+.guru-main {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  padding: 24px;
+}
+
+.guru-main > .page-content {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+@media (max-width: 720px) {
+  .guru-layout > .sidebar {
+    flex-basis: auto;
+    width: 100%;
+    min-height: auto;
+  }
 }
