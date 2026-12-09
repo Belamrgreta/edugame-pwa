@@ -16,7 +16,7 @@ function Sidebar() {
       </div>
 
       <nav className="sidebar-nav">
-        <NavLink to="/" end>
+        <NavLink to="/guru" end>
           <svg
             className="nav-icon"
             viewBox="0 0 24 24"
@@ -29,7 +29,7 @@ function Sidebar() {
           <span>Beranda</span>
         </NavLink>
 
-        <NavLink to="/tambah-soal">
+        <NavLink to="/guru/bank-soal">
           <svg
             className="nav-icon"
             viewBox="0 0 24 24"
@@ -42,7 +42,7 @@ function Sidebar() {
           <span>Bank soal</span>
         </NavLink>
 
-        <NavLink to="/sesi-game">
+        <NavLink to="/guru/sesi">
           <svg
             className="nav-icon"
             viewBox="0 0 24 24"
@@ -59,7 +59,7 @@ function Sidebar() {
           <span>Sesi game</span>
         </NavLink>
 
-        <NavLink to="/kelas-siswa">
+        <NavLink to="/guru/kelas">
           <svg
             className="nav-icon"
             viewBox="0 0 24 24"
@@ -75,7 +75,7 @@ function Sidebar() {
           <span>Kelas &amp; siswa</span>
         </NavLink>
 
-        <NavLink to="/laporan">
+        <NavLink to="/guru/laporan">
           <svg
             className="nav-icon"
             viewBox="0 0 24 24"
@@ -88,7 +88,7 @@ function Sidebar() {
           <span>Laporan</span>
         </NavLink>
 
-        <NavLink to="/pengaturan">
+        <NavLink to="/guru/pengaturan">
           <svg
             className="nav-icon"
             viewBox="0 0 24 24"
