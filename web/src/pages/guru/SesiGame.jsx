@@ -1,7 +1,10 @@
 import { useState, useEffect, useMemo } from "react";
+import * as apiModule from "../../services/api";
 
-const SESI_STORAGE_KEY = "cerdasku_sesi_game";
-const KUIS_STORAGE_KEY = "cerdasku_bank_kuis";
+const SESI_STORAGE_KEY = apiModule.STORAGE_KEYS?.sesi || "cerdasku_sesi_game";
+const KUIS_STORAGE_KEY = apiModule.STORAGE_KEYS?.kuis || "cerdasku_bank_kuis";
+const KELAS_STORAGE_KEY =
+  apiModule.STORAGE_KEYS?.kelas || "dolan_kelas_siswa_v1";
 
 const INITIAL_SESI = [
   {
@@ -103,13 +106,41 @@ const STATUS_STYLES = {
   },
 };
 
+function simpanKeLokal(key, data) {
+  try {
+    if (typeof apiModule.tulisLocalStorage === "function") {
+      apiModule.tulisLocalStorage(key, data);
+      return;
+    }
+    localStorage.setItem(key, JSON.stringify(data));
+  } catch {
+    // Abaikan jika penyimpanan penuh
+  }
+}
+
+function normalisasiSesi(item, idx = 0) {
+  return {
+    id: item?.id ?? Date.now() + idx,
+    judul: item?.judul ?? item?.nama_sesi ?? `Sesi ${idx + 1}`,
+    bab: item?.bab ?? item?.topik ?? "Bab Umum",
+    mode: item?.mode ?? "Latihan",
+    template: item?.template ?? item?.template_game ?? "Speed Clash",
+    kelas: item?.kelas ?? item?.nama_kelas ?? "XI IPA 1",
+    jadwal: item?.jadwal ?? "Belum dijadwalkan",
+    status: item?.status ?? "Terjadwal",
+    kuisId: item?.kuisId ?? item?.kuis_id ?? "",
+  };
+}
+
 function SesiGame({ onBukaSmartboard, onLihatLaporan }) {
   const [sesiList, setSesiList] = useState(() => {
     try {
       const saved = localStorage.getItem(SESI_STORAGE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) return parsed;
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return parsed.map((item, idx) => normalisasiSesi(item, idx));
+        }
       }
     } catch {
       // Abaikan jika gagal membaca localStorage
@@ -130,17 +161,78 @@ function SesiGame({ onBukaSmartboard, onLihatLaporan }) {
     return [];
   });
 
+  const [kelasOptions, setKelasOptions] = useState(() => {
+    try {
+      const savedKelas = localStorage.getItem(KELAS_STORAGE_KEY);
+      if (savedKelas) {
+        const parsed = JSON.parse(savedKelas);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return parsed.map((k) => k?.nama || k?.nama_kelas).filter(Boolean);
+        }
+      }
+    } catch {
+      // Abaikan jika gagal membaca localStorage
+    }
+    return ["XI IPA 1", "XI IPA 2", "X IPA 1"];
+  });
+
   const [activeTab, setActiveTab] = useState("Semua");
   const [showModal, setShowModal] = useState(false);
   const [formData, setFormData] = useState(EMPTY_FORM);
   const [infoBanner, setInfoBanner] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(SESI_STORAGE_KEY, JSON.stringify(sesiList));
-    } catch {
-      // Abaikan jika penyimpanan penuh
+    let aktif = true;
+
+    if (typeof apiModule.ambilDaftarSesi === "function") {
+      apiModule
+        .ambilDaftarSesi()
+        .then((data) => {
+          if (!aktif || !Array.isArray(data) || data.length === 0) return;
+          const ternormalisasi = data.map((item, idx) =>
+            normalisasiSesi(item, idx),
+          );
+          setSesiList(ternormalisasi);
+          simpanKeLokal(SESI_STORAGE_KEY, ternormalisasi);
+        })
+        .catch(() => {
+          // Tetap gunakan state / localStorage jika API sesi belum tersedia
+        });
     }
+
+    if (typeof apiModule.ambilDaftarKuis === "function") {
+      apiModule
+        .ambilDaftarKuis()
+        .then((data) => {
+          if (!aktif || !Array.isArray(data)) return;
+          setKuisOptions(data);
+          simpanKeLokal(KUIS_STORAGE_KEY, data);
+        })
+        .catch(() => {});
+    }
+
+    if (typeof apiModule.ambilDaftarKelas === "function") {
+      apiModule
+        .ambilDaftarKelas()
+        .then((data) => {
+          if (!aktif || !Array.isArray(data) || data.length === 0) return;
+          simpanKeLokal(KELAS_STORAGE_KEY, data);
+          const namaKelas = data
+            .map((k) => k?.nama || k?.nama_kelas)
+            .filter(Boolean);
+          if (namaKelas.length > 0) setKelasOptions(namaKelas);
+        })
+        .catch(() => {});
+    }
+
+    return () => {
+      aktif = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    simpanKeLokal(SESI_STORAGE_KEY, sesiList);
   }, [sesiList]);
 
   useEffect(() => {
@@ -149,6 +241,16 @@ function SesiGame({ onBukaSmartboard, onLihatLaporan }) {
       if (savedKuis) {
         const parsed = JSON.parse(savedKuis);
         if (Array.isArray(parsed)) setKuisOptions(parsed);
+      }
+      const savedKelas = localStorage.getItem(KELAS_STORAGE_KEY);
+      if (savedKelas) {
+        const parsedKelas = JSON.parse(savedKelas);
+        if (Array.isArray(parsedKelas) && parsedKelas.length > 0) {
+          const namaKelas = parsedKelas
+            .map((k) => k?.nama || k?.nama_kelas)
+            .filter(Boolean);
+          if (namaKelas.length > 0) setKelasOptions(namaKelas);
+        }
       }
     } catch {
       // Abaikan jika gagal membaca localStorage
@@ -173,6 +275,7 @@ function SesiGame({ onBukaSmartboard, onLihatLaporan }) {
   const bukaModalBuat = () => {
     setFormData({
       ...EMPTY_FORM,
+      kelas: kelasOptions[0] || "XI IPA 1",
       kuisId: kuisOptions[0] ? String(kuisOptions[0].id) : "",
     });
     setShowModal(true);
@@ -185,7 +288,7 @@ function SesiGame({ onBukaSmartboard, onLihatLaporan }) {
       bab: sesi.bab,
       mode: sesi.mode || "Latihan",
       template: sesi.template || "Speed Clash",
-      kelas: sesi.kelas || "XI IPA 1",
+      kelas: sesi.kelas || kelasOptions[0] || "XI IPA 1",
       jadwal: sesi.jadwal || "",
       status: sesi.status || "Terjadwal",
       kuisId: sesi.kuisId ? String(sesi.kuisId) : "",
@@ -193,7 +296,7 @@ function SesiGame({ onBukaSmartboard, onLihatLaporan }) {
     setShowModal(true);
   };
 
-  const handleSimpanSesi = (e) => {
+  const handleSimpanSesi = async (e) => {
     e.preventDefault();
     const judulBersih = formData.judul.trim();
     if (!judulBersih) return;
@@ -212,74 +315,180 @@ function SesiGame({ onBukaSmartboard, onLihatLaporan }) {
       formData.jadwal.trim() ||
       (formData.status === "Draf" ? "Belum dijadwalkan" : "Hari ini, 13.00");
 
-    if (formData.id !== null) {
-      setSesiList((prev) =>
-        prev.map((item) =>
-          item.id === formData.id
-            ? {
-                ...item,
-                judul: judulBersih,
-                bab: babBersih,
-                mode: formData.mode,
-                template: formData.template,
-                kelas: formData.kelas.trim() || "XI IPA 1",
-                jadwal: jadwalBersih,
-                status: formData.status,
-                kuisId: formData.kuisId,
-              }
-            : item,
-        ),
-      );
-      setInfoBanner(`Sesi "${judulBersih}" berhasil diperbarui.`);
-    } else {
-      const sesiBaru = {
-        id: Date.now(),
-        judul: judulBersih,
-        bab: babBersih,
-        mode: formData.mode,
-        template: formData.template,
-        kelas: formData.kelas.trim() || "XI IPA 1",
-        jadwal: jadwalBersih,
-        status: formData.status,
-        kuisId: formData.kuisId,
-      };
-      setSesiList((prev) => [sesiBaru, ...prev]);
-      setInfoBanner(`Sesi "${judulBersih}" berhasil ditambahkan.`);
-    }
+    const kelasBersih = formData.kelas.trim() || kelasOptions[0] || "XI IPA 1";
 
-    setShowModal(false);
-    setFormData(EMPTY_FORM);
+    const payload = {
+      judul: judulBersih,
+      nama_sesi: judulBersih,
+      bab: babBersih,
+      topik: babBersih,
+      mode: formData.mode,
+      template: formData.template,
+      template_game: formData.template,
+      kelas: kelasBersih,
+      nama_kelas: kelasBersih,
+      jadwal: jadwalBersih,
+      status: formData.status,
+      kuisId: formData.kuisId || null,
+      kuis_id: formData.kuisId || null,
+    };
+
+    setIsSaving(true);
+    try {
+      if (formData.id !== null) {
+        if (typeof apiModule.editSesi === "function") {
+          try {
+            await apiModule.editSesi(formData.id, payload);
+          } catch {
+            // Fallback lokal jika API gagal
+          }
+        }
+
+        setSesiList((prev) => {
+          const next = prev.map((item) =>
+            item.id === formData.id
+              ? {
+                  ...item,
+                  judul: judulBersih,
+                  bab: babBersih,
+                  mode: formData.mode,
+                  template: formData.template,
+                  kelas: kelasBersih,
+                  jadwal: jadwalBersih,
+                  status: formData.status,
+                  kuisId: formData.kuisId,
+                }
+              : item,
+          );
+          simpanKeLokal(SESI_STORAGE_KEY, next);
+          return next;
+        });
+        setInfoBanner(`Sesi "${judulBersih}" berhasil diperbarui.`);
+      } else {
+        let sesiBaru = {
+          id: Date.now(),
+          judul: judulBersih,
+          bab: babBersih,
+          mode: formData.mode,
+          template: formData.template,
+          kelas: kelasBersih,
+          jadwal: jadwalBersih,
+          status: formData.status,
+          kuisId: formData.kuisId,
+        };
+
+        if (typeof apiModule.simpanSesi === "function") {
+          try {
+            const tersimpan = await apiModule.simpanSesi(payload);
+            if (
+              tersimpan &&
+              (tersimpan.id || tersimpan.judul || tersimpan.nama_sesi)
+            ) {
+              sesiBaru = normalisasiSesi({ ...sesiBaru, ...tersimpan }, 0);
+            }
+          } catch {
+            // Fallback lokal jika API gagal
+          }
+        }
+
+        setSesiList((prev) => {
+          const next = [sesiBaru, ...prev];
+          simpanKeLokal(SESI_STORAGE_KEY, next);
+          return next;
+        });
+        setInfoBanner(`Sesi "${judulBersih}" berhasil ditambahkan.`);
+      }
+    } finally {
+      setIsSaving(false);
+      setShowModal(false);
+      setFormData(EMPTY_FORM);
+    }
   };
 
-  const handleDuplikat = (sesi) => {
-    const salinan = {
+  const handleDuplikat = async (sesi) => {
+    const salinanLokal = {
       ...sesi,
       id: Date.now(),
       judul: `${sesi.judul} (Salinan)`,
       status: "Draf",
       jadwal: "Belum dijadwalkan",
     };
-    setSesiList((prev) => [salinan, ...prev]);
+
+    let salinanFinal = salinanLokal;
+    if (typeof apiModule.simpanSesi === "function") {
+      try {
+        const tersimpan = await apiModule.simpanSesi({
+          judul: salinanLokal.judul,
+          nama_sesi: salinanLokal.judul,
+          bab: salinanLokal.bab,
+          mode: salinanLokal.mode,
+          template: salinanLokal.template,
+          kelas: salinanLokal.kelas,
+          jadwal: salinanLokal.jadwal,
+          status: salinanLokal.status,
+          kuisId: salinanLokal.kuisId || null,
+          kuis_id: salinanLokal.kuisId || null,
+        });
+        if (tersimpan && (tersimpan.id || tersimpan.judul)) {
+          salinanFinal = normalisasiSesi({ ...salinanLokal, ...tersimpan });
+        }
+      } catch {
+        // Fallback lokal
+      }
+    }
+
+    setSesiList((prev) => {
+      const next = [salinanFinal, ...prev];
+      simpanKeLokal(SESI_STORAGE_KEY, next);
+      return next;
+    });
     setInfoBanner(`Sesi "${sesi.judul}" diduplikasi menjadi Draf.`);
   };
 
-  const handleHapus = (id, judul) => {
-    setSesiList((prev) => prev.filter((item) => item.id !== id));
+  const handleHapus = async (id, judul) => {
+    if (typeof apiModule.hapusSesi === "function") {
+      try {
+        await apiModule.hapusSesi(id);
+      } catch {
+        // Fallback lokal
+      }
+    }
+
+    setSesiList((prev) => {
+      const next = prev.filter((item) => item.id !== id);
+      simpanKeLokal(SESI_STORAGE_KEY, next);
+      return next;
+    });
     setInfoBanner(`Sesi "${judul}" dihapus.`);
   };
 
-  const handleMulaiSekarang = (sesi) => {
-    setSesiList((prev) =>
-      prev.map((item) =>
+  const handleMulaiSekarang = async (sesi) => {
+    const jadwalBaru = "Hari ini, Sedang berlangsung";
+    if (typeof apiModule.editSesi === "function") {
+      try {
+        await apiModule.editSesi(sesi.id, {
+          ...sesi,
+          status: "Berlangsung",
+          jadwal: jadwalBaru,
+        });
+      } catch {
+        // Fallback lokal
+      }
+    }
+
+    setSesiList((prev) => {
+      const next = prev.map((item) =>
         item.id === sesi.id
           ? {
               ...item,
               status: "Berlangsung",
-              jadwal: "Hari ini, Sedang berlangsung",
+              jadwal: jadwalBaru,
             }
           : item,
-      ),
-    );
+      );
+      simpanKeLokal(SESI_STORAGE_KEY, next);
+      return next;
+    });
     setInfoBanner(`Sesi "${sesi.judul}" sekarang Berlangsung.`);
   };
 
@@ -1097,6 +1306,7 @@ function SesiGame({ onBukaSmartboard, onLihatLaporan }) {
                   </label>
                   <input
                     type="text"
+                    list="daftar-kelas-sesi"
                     value={formData.kelas}
                     onChange={(e) =>
                       setFormData((prev) => ({
@@ -1104,7 +1314,7 @@ function SesiGame({ onBukaSmartboard, onLihatLaporan }) {
                         kelas: e.target.value,
                       }))
                     }
-                    placeholder="Contoh: XI IPA 2"
+                    placeholder="Contoh: XI IPA 1"
                     style={{
                       width: "100%",
                       padding: "9px 12px",
@@ -1113,6 +1323,11 @@ function SesiGame({ onBukaSmartboard, onLihatLaporan }) {
                       boxSizing: "border-box",
                     }}
                   />
+                  <datalist id="daftar-kelas-sesi">
+                    {kelasOptions.map((namaKls) => (
+                      <option key={namaKls} value={namaKls} />
+                    ))}
+                  </datalist>
                 </div>
 
                 <div>
@@ -1142,8 +1357,8 @@ function SesiGame({ onBukaSmartboard, onLihatLaporan }) {
                       boxSizing: "border-box",
                     }}
                   >
-                    <option value="Terjadwal">Terjadwal</option>
                     <option value="Berlangsung">Berlangsung</option>
+                    <option value="Terjadwal">Terjadwal</option>
                     <option value="Selesai">Selesai</option>
                     <option value="Draf">Draf</option>
                   </select>
@@ -1166,7 +1381,7 @@ function SesiGame({ onBukaSmartboard, onLihatLaporan }) {
                   onChange={(e) =>
                     setFormData((prev) => ({ ...prev, jadwal: e.target.value }))
                   }
-                  placeholder="Contoh: Kamis 3 Des, 09.00"
+                  placeholder="Contoh: Hari ini, 07.30 atau Kamis 3 Des, 09.00"
                   style={{
                     width: "100%",
                     padding: "9px 12px",
@@ -1181,14 +1396,14 @@ function SesiGame({ onBukaSmartboard, onLihatLaporan }) {
                 style={{
                   display: "flex",
                   justifyContent: "flex-end",
-                  gap: "8px",
+                  gap: "10px",
                 }}
               >
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
                   style={{
-                    padding: "8px 14px",
+                    padding: "9px 14px",
                     borderRadius: "8px",
                     border: "1px solid #cbd5e1",
                     background: "#ffffff",
@@ -1199,8 +1414,9 @@ function SesiGame({ onBukaSmartboard, onLihatLaporan }) {
                 </button>
                 <button
                   type="submit"
+                  disabled={isSaving}
                   style={{
-                    padding: "8px 16px",
+                    padding: "9px 18px",
                     borderRadius: "8px",
                     border: "none",
                     background: "#2563eb",
@@ -1209,7 +1425,7 @@ function SesiGame({ onBukaSmartboard, onLihatLaporan }) {
                     cursor: "pointer",
                   }}
                 >
-                  Simpan Sesi
+                  {isSaving ? "Menyimpan..." : "Simpan Sesi"}
                 </button>
               </div>
             </form>

@@ -1,6 +1,17 @@
 import { useState, useEffect, useRef } from "react";
+import {
+  ambilDaftarKelas,
+  tambahKelas,
+  editKelas,
+  hapusKelas,
+  tambahSiswa,
+  editSiswa,
+  hapusSiswa,
+  tulisLocalStorage,
+  STORAGE_KEYS,
+} from "../../services/api";
 
-const STORAGE_KEY = "dolan_kelas_siswa_v1";
+const STORAGE_KEY = STORAGE_KEYS?.kelas || "dolan_kelas_siswa_v1";
 const TIM_LIST = ["Komering", "Ogan", "Lematang", "Musi"];
 
 const DATA_AWAL_KELAS = [
@@ -73,8 +84,8 @@ const KELAS_SISWA_CSS = `
 
   .ks-layout {
     display: grid;
-    grid-template-columns: 270px minmax(0, 1fr);
-    gap: 24px;
+    grid-template-columns: 250px minmax(0, 1fr);
+    gap: 20px;
     align-items: start;
   }
 
@@ -150,7 +161,7 @@ const KELAS_SISWA_CSS = `
   .ks-detail-card {
     background: #ffffff;
     border-radius: 18px;
-    padding: 24px;
+    padding: 22px;
     box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
     border: 1px solid #eef2f6;
     box-sizing: border-box;
@@ -161,8 +172,8 @@ const KELAS_SISWA_CSS = `
     justify-content: space-between;
     align-items: flex-start;
     flex-wrap: wrap;
-    gap: 16px;
-    margin-bottom: 22px;
+    gap: 14px;
+    margin-bottom: 20px;
   }
 
   .ks-detail-title {
@@ -222,7 +233,7 @@ const KELAS_SISWA_CSS = `
   .ks-table {
     width: 100%;
     border-collapse: collapse;
-    min-width: 640px;
+    min-width: 520px;
   }
 
   .ks-table th {
@@ -230,14 +241,14 @@ const KELAS_SISWA_CSS = `
     font-size: 12px;
     font-weight: 600;
     color: #64748b;
-    padding: 12px 14px;
+    padding: 10px 8px;
     border-bottom: 1px solid #e2e8f0;
   }
 
   .ks-table td {
-    padding: 14px;
+    padding: 10px 8px;
     border-bottom: 1px solid #f1f5f9;
-    font-size: 14px;
+    font-size: 13px;
     vertical-align: middle;
   }
 
@@ -252,7 +263,7 @@ const KELAS_SISWA_CSS = `
 
   .ks-tim-badge {
     display: inline-block;
-    padding: 4px 12px;
+    padding: 4px 10px;
     border-radius: 999px;
     font-size: 12px;
     font-weight: 600;
@@ -300,15 +311,16 @@ const KELAS_SISWA_CSS = `
     border: 1px solid #e2e8f0;
     color: #334155;
     border-radius: 8px;
-    padding: 5px 10px;
+    padding: 4px 8px;
     font-size: 12px;
     cursor: pointer;
-    margin-left: 6px;
+    margin-left: 4px;
   }
 
   .ks-btn-hapus {
     color: #dc2626;
     border-color: #fecaca;
+    background: #fef2f2;
   }
 
   .ks-empty {
@@ -373,6 +385,7 @@ const KELAS_SISWA_CSS = `
   .ks-modal-actions {
     display: flex;
     justify-content: flex-end;
+    align-items: center;
     gap: 10px;
     margin-top: 8px;
   }
@@ -393,6 +406,48 @@ function buatKodeKelas() {
   return `KLS-${acak}`;
 }
 
+function normalisasiKelasList(rawList) {
+  if (!Array.isArray(rawList)) return [];
+  return rawList.map((k, idx) => {
+    const siswaArr = Array.isArray(k?.siswa) ? k.siswa : [];
+    const total = Math.max(
+      Number(k?.totalSiswa ?? k?.total_siswa ?? siswaArr.length) || 0,
+      siswaArr.length,
+    );
+    return {
+      id: k?.id ?? `kls-${Date.now()}-${idx}`,
+      nama: k?.nama ?? k?.nama_kelas ?? `Kelas ${idx + 1}`,
+      mapel: k?.mapel ?? k?.mata_pelajaran ?? "Umum",
+      kode: k?.kode ?? k?.kode_kelas ?? buatKodeKelas(),
+      totalSiswa: total,
+      siswa: siswaArr.map((s, sIdx) => ({
+        id: s?.id ?? `${Date.now()}-${idx}-${sIdx}`,
+        nama: s?.nama ?? s?.nama_siswa ?? "Siswa",
+        nis: s?.nis ?? "-",
+        tim: TIM_LIST.includes(s?.tim ?? s?.tim_default)
+          ? (s?.tim ?? s?.tim_default)
+          : TIM_LIST[sIdx % TIM_LIST.length],
+        akun:
+          (s?.akun ?? s?.status_akun) === "Belum login"
+            ? "Belum login"
+            : "Aktif",
+      })),
+    };
+  });
+}
+
+function simpanKelasKeLokal(data) {
+  try {
+    tulisLocalStorage(STORAGE_KEY, data);
+  } catch {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    } catch {
+      // Abaikan error kuota penyimpanan
+    }
+  }
+}
+
 function KelasSiswa() {
   const fileInputRef = useRef(null);
 
@@ -401,7 +456,9 @@ function KelasSiswa() {
       const tersimpan = localStorage.getItem(STORAGE_KEY);
       if (tersimpan) {
         const parsed = JSON.parse(tersimpan);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return normalisasiKelasList(parsed);
+        }
       }
     } catch {
       // Gunakan data awal jika gagal membaca localStorage
@@ -430,12 +487,32 @@ function KelasSiswa() {
 
   const [pesanInfo, setPesanInfo] = useState("");
 
+  // Muat daftar kelas dari API saat komponen dibuka (fallback ke localStorage / DATA_AWAL_KELAS)
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(daftarKelas));
-    } catch {
-      // Abaikan error kuota penyimpanan
-    }
+    let aktif = true;
+    ambilDaftarKelas()
+      .then((data) => {
+        if (!aktif || !Array.isArray(data) || data.length === 0) return;
+        const ternormalisasi = normalisasiKelasList(data);
+        setDaftarKelas(ternormalisasi);
+        simpanKelasKeLokal(ternormalisasi);
+        setKelasAktifId((prev) =>
+          ternormalisasi.some((k) => k.id === prev)
+            ? prev
+            : ternormalisasi[0]?.id || "",
+        );
+      })
+      .catch(() => {
+        // Tetap gunakan state / localStorage jika API tidak aktif
+      });
+
+    return () => {
+      aktif = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    simpanKelasKeLokal(daftarKelas);
   }, [daftarKelas]);
 
   const kelasAktif =
@@ -466,39 +543,118 @@ function KelasSiswa() {
     setModalKelasTerbuka(true);
   };
 
-  const handleSimpanKelas = (e) => {
+  const handleSimpanKelas = async (e) => {
     e.preventDefault();
     if (!formNamaKelas.trim()) return;
 
+    const namaBersih = formNamaKelas.trim();
+    const mapelBersih = formMapelKelas.trim() || "Umum";
+    const kodeBersih = formKodeKelas.trim().toUpperCase();
+
     if (modeEditKelas && kelasAktif) {
-      setDaftarKelas((prev) =>
-        prev.map((k) =>
+      const kodeFinal = kodeBersih || kelasAktif.kode;
+      const payloadEdit = {
+        nama: namaBersih,
+        nama_kelas: namaBersih,
+        mapel: mapelBersih,
+        mata_pelajaran: mapelBersih,
+        kode: kodeFinal,
+        kode_kelas: kodeFinal,
+      };
+
+      try {
+        await editKelas(kelasAktif.id, payloadEdit);
+      } catch {
+        // Fallback ke state & localStorage jika API tidak aktif
+      }
+
+      setDaftarKelas((prev) => {
+        const next = prev.map((k) =>
           k.id === kelasAktif.id
             ? {
                 ...k,
-                nama: formNamaKelas.trim(),
-                mapel: formMapelKelas.trim() || "Umum",
-                kode: formKodeKelas.trim().toUpperCase() || k.kode,
+                nama: namaBersih,
+                mapel: mapelBersih,
+                kode: kodeFinal,
               }
             : k,
-        ),
-      );
-      tampilkanInfo(`Kelas "${formNamaKelas.trim()}" berhasil diperbarui.`);
+        );
+        simpanKelasKeLokal(next);
+        return next;
+      });
+      tampilkanInfo(`Kelas "${namaBersih}" berhasil diperbarui.`);
     } else {
-      const kelasBaru = {
+      const kodeFinal = kodeBersih || buatKodeKelas();
+      const kelasBaruLokal = {
         id: `kls-${Date.now()}`,
-        nama: formNamaKelas.trim(),
-        mapel: formMapelKelas.trim() || "Umum",
-        kode: formKodeKelas.trim().toUpperCase() || buatKodeKelas(),
+        nama: namaBersih,
+        mapel: mapelBersih,
+        kode: kodeFinal,
         totalSiswa: 0,
         siswa: [],
       };
-      setDaftarKelas((prev) => [...prev, kelasBaru]);
-      setKelasAktifId(kelasBaru.id);
-      tampilkanInfo(`Kelas "${kelasBaru.nama}" berhasil ditambahkan.`);
+
+      const payloadTambah = {
+        nama: namaBersih,
+        nama_kelas: namaBersih,
+        mapel: mapelBersih,
+        mata_pelajaran: mapelBersih,
+        kode: kodeFinal,
+        kode_kelas: kodeFinal,
+      };
+
+      let kelasFinal = kelasBaruLokal;
+      try {
+        const tersimpan = await tambahKelas(payloadTambah);
+        if (
+          tersimpan &&
+          (tersimpan.id || tersimpan.nama || tersimpan.nama_kelas)
+        ) {
+          kelasFinal = {
+            ...kelasBaruLokal,
+            id: tersimpan.id ?? kelasBaruLokal.id,
+            nama: tersimpan.nama ?? tersimpan.nama_kelas ?? kelasBaruLokal.nama,
+            mapel:
+              tersimpan.mapel ??
+              tersimpan.mata_pelajaran ??
+              kelasBaruLokal.mapel,
+            kode: tersimpan.kode ?? tersimpan.kode_kelas ?? kelasBaruLokal.kode,
+            siswa: Array.isArray(tersimpan.siswa) ? tersimpan.siswa : [],
+          };
+        }
+      } catch {
+        // Fallback ke state & localStorage jika API tidak aktif
+      }
+
+      setDaftarKelas((prev) => {
+        const next = [...prev, kelasFinal];
+        simpanKelasKeLokal(next);
+        return next;
+      });
+      setKelasAktifId(kelasFinal.id);
+      tampilkanInfo(`Kelas "${kelasFinal.nama}" berhasil ditambahkan.`);
     }
 
     setModalKelasTerbuka(false);
+  };
+
+  const handleHapusKelas = async (kelasId) => {
+    try {
+      await hapusKelas(kelasId);
+    } catch {
+      // Fallback ke state & localStorage jika API tidak aktif
+    }
+
+    setDaftarKelas((prev) => {
+      const tersisa = prev.filter((k) => k.id !== kelasId);
+      simpanKelasKeLokal(tersisa);
+      if (kelasAktifId === kelasId) {
+        setKelasAktifId(tersisa[0]?.id || "");
+      }
+      return tersisa;
+    });
+    setModalKelasTerbuka(false);
+    tampilkanInfo("Kelas berhasil dihapus.");
   };
 
   // --- Handler Siswa ---
@@ -520,57 +676,122 @@ function KelasSiswa() {
     setModalSiswaTerbuka(true);
   };
 
-  const handleSimpanSiswa = (e) => {
+  const handleSimpanSiswa = async (e) => {
     e.preventDefault();
     if (!kelasAktif || !formNamaSiswa.trim() || !formNisSiswa.trim()) return;
 
-    setDaftarKelas((prev) =>
-      prev.map((k) => {
-        if (k.id !== kelasAktif.id) return k;
+    const namaSiswaBersih = formNamaSiswa.trim();
+    const nisSiswaBersih = formNisSiswa.trim();
 
-        if (siswaDieditId !== null) {
+    if (siswaDieditId !== null) {
+      const payloadEditSiswa = {
+        nama: namaSiswaBersih,
+        nama_siswa: namaSiswaBersih,
+        nis: nisSiswaBersih,
+        tim: formTimSiswa,
+        tim_default: formTimSiswa,
+        akun: formAkunSiswa,
+        status_akun: formAkunSiswa,
+      };
+
+      try {
+        await editSiswa(siswaDieditId, payloadEditSiswa);
+      } catch {
+        // Fallback ke state & localStorage jika API tidak aktif
+      }
+
+      setDaftarKelas((prev) => {
+        const next = prev.map((k) => {
+          if (k.id !== kelasAktif.id) return k;
           const daftarBaru = k.siswa.map((s) =>
             s.id === siswaDieditId
               ? {
                   ...s,
-                  nama: formNamaSiswa.trim(),
-                  nis: formNisSiswa.trim(),
+                  nama: namaSiswaBersih,
+                  nis: nisSiswaBersih,
                   tim: formTimSiswa,
                   akun: formAkunSiswa,
                 }
               : s,
           );
           return { ...k, siswa: daftarBaru };
-        }
+        });
+        simpanKelasKeLokal(next);
+        return next;
+      });
 
-        const siswaBaru = {
-          id: Date.now(),
-          nama: formNamaSiswa.trim(),
-          nis: formNisSiswa.trim(),
-          tim: formTimSiswa,
-          akun: formAkunSiswa,
+      setModalSiswaTerbuka(false);
+      tampilkanInfo("Data siswa berhasil diperbarui.");
+      return;
+    }
+
+    const siswaBaruLokal = {
+      id: Date.now(),
+      nama: namaSiswaBersih,
+      nis: nisSiswaBersih,
+      tim: formTimSiswa,
+      akun: formAkunSiswa,
+    };
+
+    const payloadTambahSiswa = {
+      nama: namaSiswaBersih,
+      nama_siswa: namaSiswaBersih,
+      nis: nisSiswaBersih,
+      tim: formTimSiswa,
+      tim_default: formTimSiswa,
+      akun: formAkunSiswa,
+      status_akun: formAkunSiswa,
+    };
+
+    let siswaFinal = siswaBaruLokal;
+    try {
+      const tersimpan = await tambahSiswa(kelasAktif.id, payloadTambahSiswa);
+      if (
+        tersimpan &&
+        (tersimpan.id || tersimpan.nama || tersimpan.nama_siswa)
+      ) {
+        siswaFinal = {
+          ...siswaBaruLokal,
+          id: tersimpan.id ?? siswaBaruLokal.id,
+          nama: tersimpan.nama ?? tersimpan.nama_siswa ?? siswaBaruLokal.nama,
+          nis: tersimpan.nis ?? siswaBaruLokal.nis,
+          tim: tersimpan.tim ?? tersimpan.tim_default ?? siswaBaruLokal.tim,
+          akun: tersimpan.akun ?? tersimpan.status_akun ?? siswaBaruLokal.akun,
         };
-        const siswaUpdated = [...k.siswa, siswaBaru];
+      }
+    } catch {
+      // Fallback ke state & localStorage jika API tidak aktif
+    }
+
+    setDaftarKelas((prev) => {
+      const next = prev.map((k) => {
+        if (k.id !== kelasAktif.id) return k;
+        const siswaUpdated = [...k.siswa, siswaFinal];
         return {
           ...k,
           siswa: siswaUpdated,
           totalSiswa: siswaUpdated.length,
         };
-      }),
-    );
+      });
+      simpanKelasKeLokal(next);
+      return next;
+    });
 
     setModalSiswaTerbuka(false);
-    tampilkanInfo(
-      siswaDieditId !== null
-        ? "Data siswa berhasil diperbarui."
-        : "Siswa baru berhasil ditambahkan ke kelas.",
-    );
+    tampilkanInfo("Siswa baru berhasil ditambahkan ke kelas.");
   };
 
-  const handleHapusSiswa = (siswaId) => {
+  const handleHapusSiswa = async (siswaId) => {
     if (!kelasAktif) return;
-    setDaftarKelas((prev) =>
-      prev.map((k) => {
+
+    try {
+      await hapusSiswa(siswaId);
+    } catch {
+      // Fallback ke state & localStorage jika API tidak aktif
+    }
+
+    setDaftarKelas((prev) => {
+      const next = prev.map((k) => {
         if (k.id !== kelasAktif.id) return k;
         const tersisa = k.siswa.filter((s) => s.id !== siswaId);
         return {
@@ -578,28 +799,45 @@ function KelasSiswa() {
           siswa: tersisa,
           totalSiswa: tersisa.length,
         };
-      }),
-    );
+      });
+      simpanKelasKeLokal(next);
+      return next;
+    });
     tampilkanInfo("Data siswa dihapus.");
   };
 
   // --- Bagi Tim Acak ---
-  const handleBagiTimAcak = () => {
+  const handleBagiTimAcak = async () => {
     if (!kelasAktif || kelasAktif.siswa.length === 0) return;
 
-    setDaftarKelas((prev) =>
-      prev.map((k) => {
-        if (k.id !== kelasAktif.id) return k;
-        const diacak = k.siswa.map((s, idx) => ({
-          ...s,
-          tim: TIM_LIST[
-            (idx + Math.floor(Math.random() * TIM_LIST.length)) %
-              TIM_LIST.length
-          ],
-        }));
-        return { ...k, siswa: diacak };
-      }),
+    const diacak = kelasAktif.siswa.map((s, idx) => ({
+      ...s,
+      tim: TIM_LIST[
+        (idx + Math.floor(Math.random() * TIM_LIST.length)) % TIM_LIST.length
+      ],
+    }));
+
+    await Promise.allSettled(
+      diacak.map((s) =>
+        editSiswa(s.id, {
+          nama: s.nama,
+          nama_siswa: s.nama,
+          nis: s.nis,
+          tim: s.tim,
+          tim_default: s.tim,
+          akun: s.akun,
+          status_akun: s.akun,
+        }),
+      ),
     );
+
+    setDaftarKelas((prev) => {
+      const next = prev.map((k) =>
+        k.id !== kelasAktif.id ? k : { ...k, siswa: diacak },
+      );
+      simpanKelasKeLokal(next);
+      return next;
+    });
     tampilkanInfo(
       "Tim default siswa berhasil dibagi acak (Komering, Ogan, Lematang, Musi).",
     );
@@ -611,7 +849,7 @@ function KelasSiswa() {
     if (!file || !kelasAktif) return;
 
     const reader = new FileReader();
-    reader.onload = (event) => {
+    reader.onload = async (event) => {
       const teks = String(event.target?.result || "");
       const baris = teks
         .split(/\r?\n/)
@@ -639,18 +877,51 @@ function KelasSiswa() {
       });
 
       if (hasilImpor.length > 0) {
-        setDaftarKelas((prev) =>
-          prev.map((k) => {
+        const siswaTersimpan = await Promise.all(
+          hasilImpor.map(async (item) => {
+            try {
+              const res = await tambahSiswa(kelasAktif.id, {
+                nama: item.nama,
+                nama_siswa: item.nama,
+                nis: item.nis,
+                tim: item.tim,
+                tim_default: item.tim,
+                akun: item.akun,
+                status_akun: item.akun,
+              });
+              if (res && (res.id || res.nama || res.nama_siswa)) {
+                return {
+                  ...item,
+                  id: res.id ?? item.id,
+                  nama: res.nama ?? res.nama_siswa ?? item.nama,
+                  nis: res.nis ?? item.nis,
+                  tim: res.tim ?? res.tim_default ?? item.tim,
+                  akun: res.akun ?? res.status_akun ?? item.akun,
+                };
+              }
+            } catch {
+              // Fallback ke item lokal jika API tidak aktif
+            }
+            return item;
+          }),
+        );
+
+        setDaftarKelas((prev) => {
+          const next = prev.map((k) => {
             if (k.id !== kelasAktif.id) return k;
-            const gabungan = [...k.siswa, ...hasilImpor];
+            const gabungan = [...k.siswa, ...siswaTersimpan];
             return {
               ...k,
               siswa: gabungan,
               totalSiswa: gabungan.length,
             };
-          }),
+          });
+          simpanKelasKeLokal(next);
+          return next;
+        });
+        tampilkanInfo(
+          `${siswaTersimpan.length} siswa berhasil diimpor dari CSV.`,
         );
-        tampilkanInfo(`${hasilImpor.length} siswa berhasil diimpor dari CSV.`);
       } else {
         tampilkanInfo(
           "Format CSV tidak terbaca. Gunakan format: Nama,NIS,Tim,Akun",
@@ -783,7 +1054,7 @@ function KelasSiswa() {
                     <th>NIS</th>
                     <th>Tim default</th>
                     <th>Akun</th>
-                    <th className="ks-col-aksi"></th>
+                    <th className="ks-aksi-cell">Aksi</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -880,6 +1151,20 @@ function KelasSiswa() {
                 />
               </div>
               <div className="ks-modal-actions">
+                {modeEditKelas && kelasAktif && (
+                  <button
+                    type="button"
+                    className="ks-btn-mini ks-btn-hapus"
+                    style={{
+                      marginRight: "auto",
+                      marginLeft: 0,
+                      padding: "8px 12px",
+                    }}
+                    onClick={() => handleHapusKelas(kelasAktif.id)}
+                  >
+                    Hapus kelas
+                  </button>
+                )}
                 <button
                   type="button"
                   className="ks-btn-outline"

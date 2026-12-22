@@ -18,24 +18,18 @@ function AppRouter() {
     <Routes>
       <Route path="/" element={<Navigate to="/guru" replace />} />
 
-      {/* Halaman guru */}
+      {/* Halaman guru (semua di dalam GuruLayout agar sidebar & header tetap tampil) */}
       <Route path="/guru" element={<GuruLayout />}>
         <Route index element={<Dashboard />} />
-
         <Route path="bank-soal" element={<BankSoal />} />
-
+        <Route path="tambah-soal" element={<TambahSoal />} />
         <Route path="soal/baru" element={<TambahSoal />} />
-
         <Route path="soal/:id/edit" element={<TambahSoal />} />
-
+        <Route path="kuis-baru" element={<KuisBaru />} />
         <Route path="kuis/baru" element={<KuisBaru />} />
-
         <Route path="sesi" element={<SesiGame />} />
-
         <Route path="kelas" element={<KelasSiswa />} />
-
         <Route path="laporan" element={<Laporan />} />
-
         <Route path="pengaturan" element={<Pengaturan />} />
       </Route>
 

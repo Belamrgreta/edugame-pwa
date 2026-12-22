@@ -1,15 +1,17 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 
 const KUIS_STORAGE_KEY = "cerdasku_bank_kuis";
 
 function KuisBaru({
-  isOpen = false,
+  isOpen = true,
   onClose,
   onCreated,
   defaultMapel = "Matematika",
   renderTrigger = false,
   buttonStyle,
 }) {
+  const navigate = useNavigate();
   const [modalTerbuka, setModalTerbuka] = useState(Boolean(isOpen));
   const [judul, setJudul] = useState("");
   const [bab, setBab] = useState("");
@@ -38,6 +40,8 @@ function KuisBaru({
     setModalTerbuka(false);
     if (typeof onClose === "function") {
       onClose();
+    } else {
+      navigate(-1);
     }
   };
 

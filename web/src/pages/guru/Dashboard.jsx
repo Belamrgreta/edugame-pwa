@@ -7,7 +7,7 @@ function Dashboard({ soal = [] }) {
     <section className="page-content">
       <div className="welcome-banner">
         <div>
-          <h1>Selamat Datang di EduGame! 👋</h1>
+          <h1>Selamat Datang di CerdasKu! 👋</h1>
           <p>Kelola soal dan permainan pembelajaranmu dalam satu tempat.</p>
         </div>
         <Link to="/tambah-soal" className="btn-primary">
