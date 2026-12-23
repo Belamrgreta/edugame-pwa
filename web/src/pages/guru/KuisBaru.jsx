@@ -1,858 +1,907 @@
-import { useState, useEffect, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useMemo, useRef, useState } from "react";
 
-const GURU_SESSION_KEY = "edugame_guru";
+const DEFAULT_GURU_STORAGE_KEY = "edugame_guru";
+const OPSI_KEYS = ["A", "B", "C", "D"];
 
 export function getGuruAktif() {
   try {
-    const raw = localStorage.getItem(GURU_SESSION_KEY);
+    const raw = localStorage.getItem(DEFAULT_GURU_STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    const id = Number(parsed?.id ?? parsed?.guru_id ?? parsed?.user?.id);
-    if (!Number.isInteger(id) || id <= 0) return null;
-    return { ...parsed, id };
+    return parsed && typeof parsed === "object" ? parsed : null;
   } catch {
     return null;
   }
 }
 
 export function getKuisStorageKey(guruId) {
-  return guruId
-    ? `cerdasku_bank_kuis_guru_${guruId}`
-    : "cerdasku_bank_kuis_guest";
+  return `edugame_kuis_guru_${guruId || "guest"}`;
 }
 
-function KuisBaru({
-  isOpen = true,
+function getAuthHeaders(guruId) {
+  const headers = { "Content-Type": "application/json" };
+  if (guruId) headers["x-guru-id"] = String(guruId);
+
+  try {
+    const rawToken = localStorage.getItem("edugame_guru_token") || "";
+    if (rawToken.startsWith("eyJ")) {
+      headers.Authorization = `Bearer ${rawToken}`;
+      return headers;
+    }
+
+    const rawGuru = localStorage.getItem(DEFAULT_GURU_STORAGE_KEY) || "";
+    if (rawGuru.startsWith("{")) {
+      const parsed = JSON.parse(rawGuru);
+      if (parsed?.token) headers.Authorization = `Bearer ${parsed.token}`;
+    }
+  } catch {
+    // abaikan error parse token
+  }
+  return headers;
+}
+
+function buatDraftSoalKosong() {
+  return {
+    tipe: "pilihan_ganda",
+    pertanyaan: "",
+    bloom: "C1",
+    kesulitan: "mudah",
+    durasi_detik: 30,
+    opsi: { A: "", B: "", C: "", D: "" },
+    kunci_jawaban: "",
+    pembahasan: "",
+  };
+}
+
+export default function KuisBaru({
+  isOpen = false,
   onClose,
   onCreated,
   defaultMapel = "Matematika",
-  renderTrigger = false,
-  buttonStyle,
+  renderTrigger = true,
 }) {
-  const navigate = useNavigate();
-  const [guru, setGuru] = useState(() => getGuruAktif());
-  const [modalTerbuka, setModalTerbuka] = useState(Boolean(isOpen));
-  const [saving, setSaving] = useState(false);
-  const [errorKuis, setErrorKuis] = useState("");
+  const guru = useMemo(() => getGuruAktif(), [isOpen]);
+  const guruId = guru?.id ?? null;
 
-  // State form kuis baru
   const [judul, setJudul] = useState("");
   const [bab, setBab] = useState("");
-  const [mapel, setMapel] = useState(
-    defaultMapel === "Semua" ? "Matematika" : defaultMapel,
-  );
-
-  // State daftar soal di dalam kuis baru
+  const [mapel, setMapel] = useState(defaultMapel || "Matematika");
+  const [soalDraft, setSoalDraft] = useState(() => buatDraftSoalKosong());
   const [daftarSoal, setDaftarSoal] = useState([]);
-  const [pertanyaan, setPertanyaan] = useState("");
-  const [tipe, setTipe] = useState("pilihan_ganda");
-  const [opsiA, setOpsiA] = useState("");
-  const [opsiB, setOpsiB] = useState("");
-  const [opsiC, setOpsiC] = useState("");
-  const [opsiD, setOpsiD] = useState("");
-  const [kunciHuruf, setKunciHuruf] = useState("A");
-  const [jawabanIsian, setJawabanIsian] = useState("");
-  const [pembahasan, setPembahasan] = useState("");
-  const [bloom, setBloom] = useState("C1");
-  const [kesulitan, setKesulitan] = useState("mudah");
-  const [durasiDetik, setDurasiDetik] = useState(30);
-  const [errorSoal, setErrorSoal] = useState("");
+  const [editingTempId, setEditingTempId] = useState(null);
 
-  const guruId = guru?.id ?? null;
-  const kuisStorageKey = useMemo(() => getKuisStorageKey(guruId), [guruId]);
+  const [fieldErrors, setFieldErrors] = useState({});
+  const [errorMsg, setErrorMsg] = useState("");
+  const [infoMsg, setInfoMsg] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  const prevOpenRef = useRef(false);
 
   useEffect(() => {
-    const syncGuru = () => {
-      setGuru(getGuruAktif());
+    if (isOpen && !prevOpenRef.current) {
+      setJudul("");
+      setBab("");
+      setMapel(guru?.mapel || defaultMapel || "Matematika");
+      setSoalDraft(buatDraftSoalKosong());
       setDaftarSoal([]);
-      setErrorSoal("");
-      setErrorKuis("");
-    };
-    window.addEventListener("storage", syncGuru);
-    window.addEventListener("edugame:guru-changed", syncGuru);
-    return () => {
-      window.removeEventListener("storage", syncGuru);
-      window.removeEventListener("edugame:guru-changed", syncGuru);
-    };
-  }, []);
-
-  useEffect(() => {
-    setModalTerbuka(Boolean(isOpen));
-  }, [isOpen]);
-
-  useEffect(() => {
-    if (defaultMapel && defaultMapel !== "Semua") {
-      setMapel(defaultMapel);
+      setEditingTempId(null);
+      setFieldErrors({});
+      setErrorMsg("");
+      setInfoMsg("");
+      setSubmitting(false);
     }
-  }, [defaultMapel]);
+    prevOpenRef.current = isOpen;
+  }, [isOpen, defaultMapel, guru?.mapel]);
 
-  const resetFormSoal = () => {
-    setPertanyaan("");
-    setTipe("pilihan_ganda");
-    setOpsiA("");
-    setOpsiB("");
-    setOpsiC("");
-    setOpsiD("");
-    setKunciHuruf("A");
-    setJawabanIsian("");
-    setPembahasan("");
-    setBloom("C1");
-    setKesulitan("mudah");
-    setDurasiDetik(30);
-    setErrorSoal("");
+  if (!isOpen) {
+    return renderTrigger ? null : null;
+  }
+
+  const handleOpsiChange = (huruf, value) => {
+    setSoalDraft((prev) => {
+      const nextOpsi = { ...prev.opsi, [huruf]: value };
+      const nextKunci =
+        prev.kunci_jawaban === huruf && !value.trim() ? "" : prev.kunci_jawaban;
+      return { ...prev, opsi: nextOpsi, kunci_jawaban: nextKunci };
+    });
+
+    setFieldErrors((prev) => {
+      const next = { ...prev };
+      delete next[`opsi_${huruf}`];
+      return next;
+    });
+    setErrorMsg("");
   };
 
-  const resetSemua = () => {
-    setJudul("");
-    setBab("");
-    setMapel(defaultMapel === "Semua" ? "Matematika" : defaultMapel);
-    setDaftarSoal([]);
-    setErrorKuis("");
-    resetFormSoal();
+  const validasiDraftSoal = () => {
+    const errs = {};
+    const pertanyaanTrim = soalDraft.pertanyaan.trim();
+
+    if (!pertanyaanTrim) {
+      errs.pertanyaan = "Pertanyaan wajib diisi.";
+    }
+
+    if (soalDraft.tipe === "pilihan_ganda") {
+      for (const huruf of OPSI_KEYS) {
+        if (!soalDraft.opsi[huruf]?.trim()) {
+          errs[`opsi_${huruf}`] = `Opsi ${huruf} wajib diisi.`;
+        }
+      }
+
+      if (OPSI_KEYS.some((h) => !soalDraft.opsi[h]?.trim())) {
+        setFieldErrors(errs);
+        setErrorMsg("Lengkapi semua pilihan A, B, C, dan D terlebih dahulu.");
+        return null;
+      }
+
+      if (!soalDraft.kunci_jawaban) {
+        errs.kunci_jawaban = "Pilih kunci jawaban";
+        setFieldErrors(errs);
+        setErrorMsg("Pilih kunci jawaban");
+        return null;
+      }
+    }
+
+    if (Object.keys(errs).length > 0) {
+      setFieldErrors(errs);
+      setErrorMsg("Mohon lengkapi data soal yang wajib diisi.");
+      return null;
+    }
+
+    const opsiBersih = {
+      A: soalDraft.opsi.A.trim(),
+      B: soalDraft.opsi.B.trim(),
+      C: soalDraft.opsi.C.trim(),
+      D: soalDraft.opsi.D.trim(),
+    };
+
+    const bloomVal = soalDraft.bloom || "C1";
+    const kesulitanVal = soalDraft.kesulitan || "mudah";
+    const durasiVal = Math.max(5, Number(soalDraft.durasi_detik) || 30);
+
+    return {
+      tipe: soalDraft.tipe,
+      pertanyaan: pertanyaanTrim,
+      teks: pertanyaanTrim,
+      bloom: bloomVal,
+      level_bloom: bloomVal,
+      kesulitan: kesulitanVal,
+      durasi_detik: durasiVal,
+      poin: durasiVal,
+      opsi: opsiBersih,
+      kunci_jawaban:
+        soalDraft.tipe === "pilihan_ganda" ? soalDraft.kunci_jawaban : "",
+      jawaban:
+        soalDraft.tipe === "pilihan_ganda"
+          ? `${soalDraft.kunci_jawaban}. ${opsiBersih[soalDraft.kunci_jawaban]}`
+          : soalDraft.pembahasan.trim(),
+      pembahasan: soalDraft.pembahasan.trim(),
+    };
   };
 
-  const bukaModal = () => {
-    setGuru(getGuruAktif());
-    resetSemua();
-    setModalTerbuka(true);
-  };
+  const handleSimpanDraftSoal = () => {
+    const dataValid = validasiDraftSoal();
+    if (!dataValid) return;
 
-  const tutupModal = () => {
-    setModalTerbuka(false);
-    if (typeof onClose === "function") {
-      onClose();
+    if (editingTempId) {
+      setDaftarSoal((prev) =>
+        prev.map((item) =>
+          item.temp_id === editingTempId ? { ...item, ...dataValid } : item,
+        ),
+      );
+      setEditingTempId(null);
+      setInfoMsg("Perubahan soal di daftar kuis sudah diperbarui.");
     } else {
-      navigate(-1);
+      const itemBaru = {
+        temp_id: `tmp_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        ...dataValid,
+      };
+      setDaftarSoal((prev) => [...prev, itemBaru]);
+      setInfoMsg("Soal ditambahkan ke daftar kuis.");
+    }
+
+    setSoalDraft(buatDraftSoalKosong());
+    setFieldErrors({});
+    setErrorMsg("");
+  };
+
+  const handleMulaiEditDraft = (item) => {
+    setEditingTempId(item.temp_id);
+    setSoalDraft({
+      tipe: item.tipe || "pilihan_ganda",
+      pertanyaan: item.pertanyaan || item.teks || "",
+      bloom: item.bloom || item.level_bloom || "C1",
+      kesulitan: item.kesulitan || "mudah",
+      durasi_detik: Number(item.durasi_detik ?? item.poin) || 30,
+      opsi: {
+        A: item.opsi?.A || "",
+        B: item.opsi?.B || "",
+        C: item.opsi?.C || "",
+        D: item.opsi?.D || "",
+      },
+      kunci_jawaban: item.kunci_jawaban || "",
+      pembahasan: item.pembahasan || "",
+    });
+    setFieldErrors({});
+    setErrorMsg("");
+    setInfoMsg("Mode edit aktif. Ubah lalu klik Simpan Perubahan Soal.");
+  };
+
+  const handleBatalEditDraft = () => {
+    setEditingTempId(null);
+    setSoalDraft(buatDraftSoalKosong());
+    setFieldErrors({});
+    setErrorMsg("");
+    setInfoMsg("");
+  };
+
+  const handleHapusSoalDraft = (tempId) => {
+    setDaftarSoal((prev) => prev.filter((item) => item.temp_id !== tempId));
+    if (editingTempId === tempId) {
+      handleBatalEditDraft();
     }
   };
 
-  const handleTambahSoalKeKuis = () => {
-    const teksBersih = pertanyaan.trim();
-    if (!teksBersih) {
-      setErrorSoal("Pertanyaan soal wajib diisi sebelum ditambahkan.");
-      return;
-    }
-
-    const opsiObj = {
-      A: opsiA.trim(),
-      B: opsiB.trim(),
-      C: opsiC.trim(),
-      D: opsiD.trim(),
-    };
-
-    const jawabanFinal =
-      tipe === "essay"
-        ? jawabanIsian.trim()
-        : `${kunciHuruf}. ${opsiObj[kunciHuruf] || ""}`;
-
-    const soalBaru = {
-      id: `soal_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-      guru_id: guruId,
-      pertanyaan: teksBersih,
-      teks: teksBersih,
-      tipe,
-      opsi: tipe === "pilihan_ganda" ? opsiObj : null,
-      jawaban: jawabanFinal,
-      pembahasan: pembahasan.trim() || null,
-      bloom,
-      kesulitan,
-      durasi_detik: Number(durasiDetik) || 30,
-    };
-
-    setDaftarSoal((prev) => [...prev, soalBaru]);
-    resetFormSoal();
-  };
-
-  const handleHapusSoalDraft = (idSoal) => {
-    setDaftarSoal((prev) => prev.filter((item) => item.id !== idSoal));
-  };
-
-  const handleSubmitKuis = async (e) => {
+  const handleSimpanKuis = async (e) => {
     e.preventDefault();
-    const judulBersih = judul.trim();
-    if (!judulBersih) return;
-    if (!guruId) {
-      setErrorKuis("Akun guru tidak ditemukan. Silakan login ulang.");
+    if (submitting) return;
+
+    const errs = {};
+    if (!judul.trim()) errs.judul = "Judul kuis wajib diisi.";
+    if (!bab.trim()) errs.bab = "Bab wajib diisi.";
+    if (!mapel.trim()) errs.mapel = "Mata pelajaran wajib diisi.";
+
+    if (Object.keys(errs).length > 0) {
+      setFieldErrors(errs);
+      setErrorMsg("Judul kuis wajib diisi.");
       return;
     }
 
-    setSaving(true);
-    setErrorKuis("");
+    if (!guruId) {
+      setErrorMsg("Akun guru belum terdeteksi. Silakan login ulang.");
+      return;
+    }
 
-    const payload = {
-      guru_id: guruId,
-      judul: judulBersih,
-      bab: bab.trim() || "Bab Umum",
-      mapel,
-      soal: daftarSoal,
-    };
+    setSubmitting(true);
+    setErrorMsg("");
+    setInfoMsg("");
+    setFieldErrors({});
 
-    let kuisTersimpan = {
-      id: Date.now(),
-      ...payload,
-    };
+    const headers = getAuthHeaders(guruId);
+    let kuisId = null;
 
     try {
-      const res = await fetch(
-        `/api/kuis?guru_id=${encodeURIComponent(guruId)}`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "x-guru-id": String(guruId),
-          },
-          body: JSON.stringify(payload),
-        },
-      );
+      const resKuis = await fetch("/api/kuis", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          guru_id: guruId,
+          judul: judul.trim(),
+          bab: bab.trim(),
+          mapel: mapel.trim(),
+        }),
+      });
 
-      if (!res.ok) {
-        const errBody = await res.json().catch(() => ({}));
+      const jsonKuis = await resKuis.json().catch(() => ({}));
+      if (!resKuis.ok) {
         throw new Error(
-          errBody?.message || `Gagal menyimpan kuis (HTTP ${res.status})`,
+          jsonKuis?.message || `Gagal menyimpan kuis (HTTP ${resKuis.status})`,
         );
       }
 
-      const data = await res.json();
-      const created = data?.data || data;
-      kuisTersimpan = {
-        ...payload,
-        ...created,
-        id: created?.id ?? kuisTersimpan.id,
-        guru_id: guruId,
-        soal: Array.isArray(created?.soal) ? created.soal : daftarSoal,
-      };
+      const kuisCreated = jsonKuis?.data || jsonKuis;
+      kuisId = kuisCreated?.id ?? null;
+
+      if (kuisId && daftarSoal.length > 0) {
+        for (const item of daftarSoal) {
+          const payloadSoal = {
+            guru_id: guruId,
+            kuis_id: kuisId,
+            tipe: item.tipe === "essay" ? "isian" : item.tipe,
+            pertanyaan: item.pertanyaan,
+            teks: item.pertanyaan,
+            opsi: item.opsi,
+            kunci_jawaban: item.kunci_jawaban || null,
+            jawaban: item.jawaban || item.kunci_jawaban || "",
+            pembahasan: item.pembahasan || "",
+            bloom: item.bloom || "C1",
+            level_bloom: item.bloom || "C1",
+            kesulitan: item.kesulitan || "mudah",
+            durasi_detik: Number(item.durasi_detik) || 30,
+            poin: Number(item.durasi_detik) || 30,
+          };
+
+          let resSoal = await fetch("/api/soal", {
+            method: "POST",
+            headers,
+            body: JSON.stringify(payloadSoal),
+          });
+
+          if (resSoal.status === 404) {
+            resSoal = await fetch(
+              `/api/kuis/${encodeURIComponent(kuisId)}/soal`,
+              {
+                method: "POST",
+                headers,
+                body: JSON.stringify(payloadSoal),
+              },
+            );
+          }
+
+          if (!resSoal.ok) {
+            const errText = await resSoal.text().catch(() => "");
+            let detail = `HTTP ${resSoal.status}`;
+            try {
+              const parsed = JSON.parse(errText);
+              detail = parsed?.message || parsed?.error || detail;
+            } catch {
+              if (errText) detail = `${detail}: ${errText.slice(0, 140)}`;
+            }
+
+            // Coba bersihkan kuis yatim jika gagal menyimpan soal
+            await fetch(`/api/kuis/${encodeURIComponent(kuisId)}`, {
+              method: "DELETE",
+              headers,
+            }).catch(() => {});
+
+            throw new Error(`Gagal menyimpan soal (${detail})`);
+          }
+        }
+      }
+
+      await onCreated?.(kuisCreated);
+      onClose?.();
     } catch (err) {
-      setErrorKuis(
-        `${err?.message || "Koneksi ke database bermasalah"} — tersimpan sementara di cache lokal guru.`,
-      );
+      setErrorMsg(err?.message || "Terjadi kesalahan saat menyimpan kuis.");
     } finally {
-      setSaving(false);
+      setSubmitting(false);
     }
-
-    try {
-      const saved = localStorage.getItem(kuisStorageKey);
-      const listLama = saved ? JSON.parse(saved) : [];
-      const listAman = Array.isArray(listLama) ? listLama : [];
-      localStorage.setItem(
-        kuisStorageKey,
-        JSON.stringify([kuisTersimpan, ...listAman]),
-      );
-      window.dispatchEvent(new Event("edugame:kuis-changed"));
-    } catch {
-      // Abaikan jika gagal menulis ke localStorage
-    }
-
-    if (typeof onCreated === "function") {
-      onCreated(kuisTersimpan);
-    }
-
-    resetSemua();
-    tutupModal();
   };
 
-  return (
-    <>
-      {renderTrigger && (
-        <button
-          type="button"
-          onClick={bukaModal}
-          style={
-            buttonStyle || {
-              padding: "10px 16px",
-              borderRadius: "10px",
-              border: "none",
-              background: "#4f46e5",
-              color: "#ffffff",
-              fontWeight: 600,
-              fontSize: "14px",
-              cursor: "pointer",
-            }
-          }
-        >
-          + Kuis Baru
-        </button>
-      )}
+  const errStyle = {
+    color: "#dc2626",
+    fontSize: "12px",
+    marginTop: "4px",
+    fontWeight: 600,
+  };
 
-      {modalTerbuka && (
+  const inputStyle = (hasError) => ({
+    width: "100%",
+    padding: "10px 12px",
+    borderRadius: "10px",
+    border: hasError ? "1.5px solid #dc2626" : "1px solid #cbd5e1",
+    fontSize: "14px",
+    boxSizing: "border-box",
+    background: "#ffffff",
+  });
+
+  return (
+    <div
+      style={{
+        position: "fixed",
+        inset: 0,
+        background: "rgba(15, 23, 42, 0.55)",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: "16px",
+        zIndex: 80,
+      }}
+      onClick={() => !submitting && onClose?.()}
+    >
+      <form
+        onSubmit={handleSimpanKuis}
+        onClick={(e) => e.stopPropagation()}
+        noValidate
+        style={{
+          background: "#ffffff",
+          borderRadius: "16px",
+          padding: "24px",
+          width: "100%",
+          maxWidth: "700px",
+          maxHeight: "90vh",
+          overflowY: "auto",
+          boxShadow: "0 24px 48px rgba(0, 0, 0, 0.25)",
+        }}
+      >
         <div
-          onClick={tutupModal}
           style={{
-            position: "fixed",
-            inset: 0,
-            background: "rgba(15, 23, 42, 0.48)",
             display: "flex",
+            justifyContent: "space-between",
             alignItems: "center",
-            justifyContent: "center",
+            marginBottom: "16px",
+            paddingBottom: "12px",
+            borderBottom: "1px solid #e2e8f0",
+          }}
+        >
+          <h2 style={{ margin: 0, fontSize: "20px", fontWeight: 700 }}>
+            Buat Kuis Baru
+          </h2>
+          <button
+            type="button"
+            disabled={submitting}
+            onClick={() => onClose?.()}
+            style={{
+              border: "1px solid #cbd5e1",
+              background: "#f8fafc",
+              borderRadius: "8px",
+              padding: "6px 12px",
+              cursor: "pointer",
+            }}
+          >
+            Tutup
+          </button>
+        </div>
+
+        {errorMsg && (
+          <div
+            role="alert"
+            style={{
+              background: "#fef2f2",
+              border: "1px solid #fecaca",
+              color: "#b91c1c",
+              borderRadius: "10px",
+              padding: "10px 14px",
+              marginBottom: "12px",
+              fontSize: "13px",
+              fontWeight: 600,
+            }}
+          >
+            {errorMsg}
+          </div>
+        )}
+
+        {infoMsg && !errorMsg && (
+          <div
+            style={{
+              background: "#eff6ff",
+              border: "1px solid #bfdbfe",
+              color: "#1d4ed8",
+              borderRadius: "10px",
+              padding: "9px 14px",
+              marginBottom: "12px",
+              fontSize: "13px",
+              fontWeight: 600,
+            }}
+          >
+            {infoMsg}
+          </div>
+        )}
+
+        <div style={{ display: "grid", gap: "12px", marginBottom: "18px" }}>
+          <div>
+            <label
+              style={{ display: "block", fontWeight: 600, marginBottom: "4px" }}
+            >
+              Judul Kuis *
+            </label>
+            <input
+              type="text"
+              value={judul}
+              placeholder="Contoh: Latihan IPA Bab 1"
+              onChange={(e) => {
+                setJudul(e.target.value);
+                setFieldErrors((p) => ({ ...p, judul: undefined }));
+              }}
+              style={inputStyle(Boolean(fieldErrors.judul))}
+            />
+            {fieldErrors.judul && (
+              <div style={errStyle}>{fieldErrors.judul}</div>
+            )}
+          </div>
+
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "1fr 1fr",
+              gap: "12px",
+            }}
+          >
+            <div>
+              <label
+                style={{
+                  display: "block",
+                  fontWeight: 600,
+                  marginBottom: "4px",
+                }}
+              >
+                Bab *
+              </label>
+              <input
+                type="text"
+                value={bab}
+                placeholder="Contoh: Ekosistem"
+                onChange={(e) => {
+                  setBab(e.target.value);
+                  setFieldErrors((p) => ({ ...p, bab: undefined }));
+                }}
+                style={inputStyle(Boolean(fieldErrors.bab))}
+              />
+              {fieldErrors.bab && <div style={errStyle}>{fieldErrors.bab}</div>}
+            </div>
+
+            <div>
+              <label
+                style={{
+                  display: "block",
+                  fontWeight: 600,
+                  marginBottom: "4px",
+                }}
+              >
+                Mata Pelajaran *
+              </label>
+              <input
+                type="text"
+                value={mapel}
+                onChange={(e) => {
+                  setMapel(e.target.value);
+                  setFieldErrors((p) => ({ ...p, mapel: undefined }));
+                }}
+                style={inputStyle(Boolean(fieldErrors.mapel))}
+              />
+              {fieldErrors.mapel && (
+                <div style={errStyle}>{fieldErrors.mapel}</div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div
+          style={{
+            border: "1px solid #e2e8f0",
+            borderRadius: "12px",
             padding: "16px",
-            zIndex: 60,
-            overflowY: "auto",
+            background: "#f8fafc",
+            marginBottom: "18px",
           }}
         >
           <div
-            onClick={(e) => e.stopPropagation()}
             style={{
-              background: "#ffffff",
-              borderRadius: "14px",
-              padding: "24px",
-              width: "100%",
-              maxWidth: "640px",
-              maxHeight: "90vh",
-              overflowY: "auto",
-              boxShadow: "0 20px 40px rgba(0, 0, 0, 0.18)",
-              color: "#0f172a",
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              marginBottom: "12px",
             }}
           >
-            <div
+            <h3 style={{ margin: 0, fontSize: "15px", fontWeight: 700 }}>
+              {editingTempId
+                ? "Edit Soal di Kuis Ini"
+                : "Tambah Soal ke Kuis Ini"}
+            </h3>
+            <select
+              value={soalDraft.tipe}
+              onChange={(e) =>
+                setSoalDraft((prev) => ({
+                  ...prev,
+                  tipe: e.target.value,
+                  kunci_jawaban: "",
+                }))
+              }
               style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                marginBottom: "16px",
-                paddingBottom: "12px",
-                borderBottom: "1px solid #e2e8f0",
+                padding: "6px 10px",
+                borderRadius: "8px",
+                border: "1px solid #cbd5e1",
               }}
             >
-              <div>
-                <h3 style={{ margin: 0, fontSize: "18px", fontWeight: 700 }}>
-                  Buat Kuis Baru
-                </h3>
-                <p
-                  style={{
-                    margin: "4px 0 0",
-                    fontSize: "12px",
-                    color: "#64748b",
-                  }}
-                >
-                  Akun: <strong>{guru?.nama || "Guru Aktif"}</strong> •{" "}
-                  <strong>{daftarSoal.length}</strong> soal ditambahkan
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={tutupModal}
-                style={{
-                  border: "1px solid #cbd5e1",
-                  background: "#f8fafc",
-                  color: "#334155",
-                  borderRadius: "8px",
-                  padding: "6px 12px",
-                  cursor: "pointer",
-                  fontSize: "12px",
-                  fontWeight: 600,
-                }}
-              >
-                Tutup
-              </button>
-            </div>
+              <option value="pilihan_ganda">Pilihan Ganda</option>
+              <option value="essay">Isian / Essay</option>
+            </select>
+          </div>
 
-            {errorKuis && (
-              <div
-                style={{
-                  background: "#fef2f2",
-                  border: "1px solid #fecaca",
-                  color: "#b91c1c",
-                  borderRadius: "8px",
-                  padding: "8px 12px",
-                  fontSize: "12px",
-                  marginBottom: "12px",
-                }}
-              >
-                {errorKuis}
-              </div>
+          <div style={{ marginBottom: "10px" }}>
+            <textarea
+              rows={3}
+              value={soalDraft.pertanyaan}
+              placeholder="Tulis pertanyaan soal..."
+              onChange={(e) => {
+                setSoalDraft((prev) => ({
+                  ...prev,
+                  pertanyaan: e.target.value,
+                }));
+                setFieldErrors((p) => ({ ...p, pertanyaan: undefined }));
+              }}
+              style={inputStyle(Boolean(fieldErrors.pertanyaan))}
+            />
+            {fieldErrors.pertanyaan && (
+              <div style={errStyle}>{fieldErrors.pertanyaan}</div>
             )}
+          </div>
 
-            <form onSubmit={handleSubmitKuis}>
-              <div style={{ marginBottom: "12px" }}>
-                <label
-                  style={{
-                    display: "block",
-                    fontSize: "13px",
-                    fontWeight: 600,
-                    marginBottom: "6px",
-                    color: "#334155",
-                  }}
-                >
-                  Judul Kuis
-                </label>
-                <input
-                  type="text"
-                  required
-                  autoFocus
-                  value={judul}
-                  onChange={(e) => setJudul(e.target.value)}
-                  placeholder="Contoh: Kuis Sistem Pencernaan"
-                  style={{
-                    width: "100%",
-                    padding: "9px 12px",
-                    borderRadius: "8px",
-                    border: "1px solid #cbd5e1",
-                    boxSizing: "border-box",
-                    fontSize: "14px",
-                  }}
-                />
-              </div>
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "1fr 1fr 100px",
+              gap: "10px",
+              marginBottom: "12px",
+            }}
+          >
+            <select
+              value={soalDraft.bloom}
+              onChange={(e) =>
+                setSoalDraft((prev) => ({ ...prev, bloom: e.target.value }))
+              }
+              style={inputStyle(false)}
+            >
+              <option value="C1">Bloom C1</option>
+              <option value="C2">Bloom C2</option>
+              <option value="C3">Bloom C3</option>
+              <option value="C4">Bloom C4</option>
+            </select>
 
+            <select
+              value={soalDraft.kesulitan}
+              onChange={(e) =>
+                setSoalDraft((prev) => ({ ...prev, kesulitan: e.target.value }))
+              }
+              style={inputStyle(false)}
+            >
+              <option value="mudah">Mudah</option>
+              <option value="sedang">Sedang</option>
+              <option value="sulit">Sulit</option>
+            </select>
+
+            <input
+              type="number"
+              min={5}
+              value={soalDraft.durasi_detik}
+              onChange={(e) =>
+                setSoalDraft((prev) => ({
+                  ...prev,
+                  durasi_detik: e.target.value,
+                }))
+              }
+              style={inputStyle(false)}
+            />
+          </div>
+
+          {soalDraft.tipe === "pilihan_ganda" && (
+            <>
               <div
                 style={{
                   display: "grid",
                   gridTemplateColumns: "1fr 1fr",
-                  gap: "12px",
-                  marginBottom: "16px",
+                  gap: "10px",
+                  marginBottom: "12px",
                 }}
               >
-                <div>
-                  <label
-                    style={{
-                      display: "block",
-                      fontSize: "13px",
-                      fontWeight: 600,
-                      marginBottom: "6px",
-                      color: "#334155",
-                    }}
-                  >
-                    Bab / Topik
-                  </label>
-                  <input
-                    type="text"
-                    value={bab}
-                    onChange={(e) => setBab(e.target.value)}
-                    placeholder="Contoh: Bab 3 - Biologi Kelas XI"
-                    style={{
-                      width: "100%",
-                      padding: "9px 12px",
-                      borderRadius: "8px",
-                      border: "1px solid #cbd5e1",
-                      boxSizing: "border-box",
-                      fontSize: "14px",
-                    }}
-                  />
-                </div>
-
-                <div>
-                  <label
-                    style={{
-                      display: "block",
-                      fontSize: "13px",
-                      fontWeight: 600,
-                      marginBottom: "6px",
-                      color: "#334155",
-                    }}
-                  >
-                    Mata Pelajaran
-                  </label>
-                  <select
-                    value={mapel}
-                    onChange={(e) => setMapel(e.target.value)}
-                    style={{
-                      width: "100%",
-                      padding: "9px 12px",
-                      borderRadius: "8px",
-                      border: "1px solid #cbd5e1",
-                      background: "#ffffff",
-                      boxSizing: "border-box",
-                      fontSize: "14px",
-                    }}
-                  >
-                    <option value="Matematika">Matematika</option>
-                    <option value="Biologi">Biologi</option>
-                    <option value="Sejarah">Sejarah</option>
-                    <option value="Informatika">Informatika</option>
-                    <option value="IPA">IPA</option>
-                  </select>
-                </div>
+                {OPSI_KEYS.map((huruf) => (
+                  <div key={huruf}>
+                    <input
+                      type="text"
+                      value={soalDraft.opsi[huruf]}
+                      placeholder={`Pilihan ${huruf}`}
+                      onChange={(e) => handleOpsiChange(huruf, e.target.value)}
+                      style={inputStyle(Boolean(fieldErrors[`opsi_${huruf}`]))}
+                    />
+                    {fieldErrors[`opsi_${huruf}`] && (
+                      <div style={errStyle}>{fieldErrors[`opsi_${huruf}`]}</div>
+                    )}
+                  </div>
+                ))}
               </div>
 
-              <div
+              <div style={{ marginBottom: "12px" }}>
+                <label style={{ fontWeight: 600, marginRight: "8px" }}>
+                  Kunci Jawaban:
+                </label>
+                <select
+                  value={soalDraft.kunci_jawaban}
+                  onChange={(e) => {
+                    setSoalDraft((prev) => ({
+                      ...prev,
+                      kunci_jawaban: e.target.value,
+                    }));
+                    setFieldErrors((p) => ({ ...p, kunci_jawaban: undefined }));
+                    setErrorMsg("");
+                  }}
+                  style={{
+                    padding: "8px 12px",
+                    borderRadius: "8px",
+                    border: fieldErrors.kunci_jawaban
+                      ? "1.5px solid #dc2626"
+                      : "1px solid #cbd5e1",
+                    background: "#ffffff",
+                  }}
+                >
+                  <option value="">-- Pilih kunci jawaban --</option>
+                  {OPSI_KEYS.map((huruf) => (
+                    <option
+                      key={huruf}
+                      value={huruf}
+                      disabled={!soalDraft.opsi[huruf]?.trim()}
+                    >
+                      {huruf}
+                    </option>
+                  ))}
+                </select>
+                {fieldErrors.kunci_jawaban && (
+                  <div style={errStyle}>{fieldErrors.kunci_jawaban}</div>
+                )}
+              </div>
+            </>
+          )}
+
+          <div style={{ marginBottom: "12px" }}>
+            <input
+              type="text"
+              value={soalDraft.pembahasan}
+              placeholder="Pembahasan singkat (opsional)"
+              onChange={(e) =>
+                setSoalDraft((prev) => ({
+                  ...prev,
+                  pembahasan: e.target.value,
+                }))
+              }
+              style={inputStyle(false)}
+            />
+          </div>
+
+          <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={handleSimpanDraftSoal}
+              style={{
+                padding: "9px 16px",
+                borderRadius: "10px",
+                border: "1px solid #4f46e5",
+                background: editingTempId ? "#4f46e5" : "#eef2ff",
+                color: editingTempId ? "#ffffff" : "#3730a3",
+                fontWeight: 600,
+                cursor: "pointer",
+              }}
+            >
+              {editingTempId ? "Simpan Perubahan Soal" : "+ Tambah Soal"}
+            </button>
+
+            {editingTempId && (
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={handleBatalEditDraft}
                 style={{
-                  border: "1px solid #e2e8f0",
-                  background: "#f8fafc",
-                  borderRadius: "12px",
-                  padding: "16px",
-                  marginBottom: "18px",
+                  padding: "9px 14px",
+                  borderRadius: "10px",
+                  border: "1px solid #cbd5e1",
+                  background: "#ffffff",
+                  color: "#334155",
+                  fontWeight: 600,
+                  cursor: "pointer",
                 }}
               >
+                Batal Edit
+              </button>
+            )}
+          </div>
+
+          {daftarSoal.length > 0 && (
+            <div style={{ marginTop: "14px" }}>
+              <div
+                style={{
+                  fontWeight: 600,
+                  marginBottom: "8px",
+                  fontSize: "13px",
+                }}
+              >
+                Soal dalam kuis ini ({daftarSoal.length}):
+              </div>
+              {daftarSoal.map((item, idx) => (
                 <div
+                  key={item.temp_id}
                   style={{
                     display: "flex",
                     justifyContent: "space-between",
                     alignItems: "center",
-                    marginBottom: "10px",
+                    gap: "10px",
+                    background:
+                      editingTempId === item.temp_id ? "#eef2ff" : "#ffffff",
+                    border:
+                      editingTempId === item.temp_id
+                        ? "1.5px solid #4f46e5"
+                        : "1px solid #e2e8f0",
+                    borderRadius: "10px",
+                    padding: "10px 12px",
+                    marginBottom: "8px",
                   }}
                 >
-                  <strong style={{ fontSize: "14px", color: "#0f172a" }}>
-                    Tambah Soal ke Kuis Ini
-                  </strong>
-                  <select
-                    value={tipe}
-                    onChange={(e) => setTipe(e.target.value)}
-                    style={{
-                      padding: "6px 10px",
-                      borderRadius: "8px",
-                      border: "1px solid #cbd5e1",
-                      background: "#ffffff",
-                      fontSize: "12px",
-                    }}
-                  >
-                    <option value="pilihan_ganda">Pilihan Ganda</option>
-                    <option value="essay">Isian / Essay</option>
-                  </select>
-                </div>
-
-                {errorSoal && (
-                  <div
-                    style={{
-                      background: "#fef2f2",
-                      border: "1px solid #fecaca",
-                      color: "#b91c1c",
-                      borderRadius: "8px",
-                      padding: "8px 10px",
-                      fontSize: "12px",
-                      marginBottom: "10px",
-                    }}
-                  >
-                    {errorSoal}
-                  </div>
-                )}
-
-                <div style={{ marginBottom: "10px" }}>
-                  <textarea
-                    rows={2}
-                    value={pertanyaan}
-                    onChange={(e) => setPertanyaan(e.target.value)}
-                    placeholder="Tulis pertanyaan soal..."
-                    style={{
-                      width: "100%",
-                      padding: "9px 12px",
-                      borderRadius: "8px",
-                      border: "1px solid #cbd5e1",
-                      background: "#ffffff",
-                      boxSizing: "border-box",
-                      fontFamily: "inherit",
-                      fontSize: "14px",
-                    }}
-                  />
-                </div>
-
-                <div
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "repeat(3, 1fr)",
-                    gap: "8px",
-                    marginBottom: "10px",
-                  }}
-                >
-                  <select
-                    value={bloom}
-                    onChange={(e) => setBloom(e.target.value)}
-                    style={{
-                      padding: "7px 10px",
-                      borderRadius: "8px",
-                      border: "1px solid #cbd5e1",
-                      background: "#ffffff",
-                      fontSize: "12px",
-                    }}
-                  >
-                    {["C1", "C2", "C3", "C4", "C5", "C6"].map((lvl) => (
-                      <option key={lvl} value={lvl}>
-                        Bloom {lvl}
-                      </option>
-                    ))}
-                  </select>
-
-                  <select
-                    value={kesulitan}
-                    onChange={(e) => setKesulitan(e.target.value)}
-                    style={{
-                      padding: "7px 10px",
-                      borderRadius: "8px",
-                      border: "1px solid #cbd5e1",
-                      background: "#ffffff",
-                      fontSize: "12px",
-                    }}
-                  >
-                    <option value="mudah">Mudah</option>
-                    <option value="sedang">Sedang</option>
-                    <option value="sulit">Sulit</option>
-                  </select>
-
-                  <input
-                    type="number"
-                    min={5}
-                    max={600}
-                    value={durasiDetik}
-                    onChange={(e) => setDurasiDetik(e.target.value)}
-                    placeholder="Durasi (detik)"
-                    style={{
-                      padding: "7px 10px",
-                      borderRadius: "8px",
-                      border: "1px solid #cbd5e1",
-                      background: "#ffffff",
-                      fontSize: "12px",
-                    }}
-                  />
-                </div>
-
-                {tipe === "pilihan_ganda" ? (
-                  <div style={{ marginBottom: "10px" }}>
-                    <div
-                      style={{
-                        display: "grid",
-                        gridTemplateColumns: "1fr 1fr",
-                        gap: "8px",
-                        marginBottom: "8px",
-                      }}
-                    >
-                      <input
-                        type="text"
-                        value={opsiA}
-                        onChange={(e) => setOpsiA(e.target.value)}
-                        placeholder="Pilihan A"
-                        style={{
-                          padding: "8px 10px",
-                          borderRadius: "8px",
-                          border: "1px solid #cbd5e1",
-                          background: "#ffffff",
-                          fontSize: "13px",
-                        }}
-                      />
-                      <input
-                        type="text"
-                        value={opsiB}
-                        onChange={(e) => setOpsiB(e.target.value)}
-                        placeholder="Pilihan B"
-                        style={{
-                          padding: "8px 10px",
-                          borderRadius: "8px",
-                          border: "1px solid #cbd5e1",
-                          background: "#ffffff",
-                          fontSize: "13px",
-                        }}
-                      />
-                      <input
-                        type="text"
-                        value={opsiC}
-                        onChange={(e) => setOpsiC(e.target.value)}
-                        placeholder="Pilihan C"
-                        style={{
-                          padding: "8px 10px",
-                          borderRadius: "8px",
-                          border: "1px solid #cbd5e1",
-                          background: "#ffffff",
-                          fontSize: "13px",
-                        }}
-                      />
-                      <input
-                        type="text"
-                        value={opsiD}
-                        onChange={(e) => setOpsiD(e.target.value)}
-                        placeholder="Pilihan D"
-                        style={{
-                          padding: "8px 10px",
-                          borderRadius: "8px",
-                          border: "1px solid #cbd5e1",
-                          background: "#ffffff",
-                          fontSize: "13px",
-                        }}
-                      />
-                    </div>
-
-                    <div
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: "8px",
-                      }}
-                    >
-                      <label style={{ fontSize: "12px", fontWeight: 600 }}>
-                        Kunci Jawaban:
-                      </label>
-                      <select
-                        value={kunciHuruf}
-                        onChange={(e) => setKunciHuruf(e.target.value)}
-                        style={{
-                          padding: "6px 10px",
-                          borderRadius: "8px",
-                          border: "1px solid #cbd5e1",
-                          background: "#ffffff",
-                          fontSize: "12px",
-                        }}
-                      >
-                        <option value="A">A</option>
-                        <option value="B">B</option>
-                        <option value="C">C</option>
-                        <option value="D">D</option>
-                      </select>
-                    </div>
-                  </div>
-                ) : (
-                  <div style={{ marginBottom: "10px" }}>
-                    <input
-                      type="text"
-                      value={jawabanIsian}
-                      onChange={(e) => setJawabanIsian(e.target.value)}
-                      placeholder="Kunci jawaban isian..."
-                      style={{
-                        width: "100%",
-                        padding: "8px 10px",
-                        borderRadius: "8px",
-                        border: "1px solid #cbd5e1",
-                        background: "#ffffff",
-                        boxSizing: "border-box",
-                        fontSize: "13px",
-                      }}
-                    />
-                  </div>
-                )}
-
-                <div style={{ marginBottom: "12px" }}>
-                  <input
-                    type="text"
-                    value={pembahasan}
-                    onChange={(e) => setPembahasan(e.target.value)}
-                    placeholder="Pembahasan singkat (opsional)"
-                    style={{
-                      width: "100%",
-                      padding: "8px 10px",
-                      borderRadius: "8px",
-                      border: "1px solid #cbd5e1",
-                      background: "#ffffff",
-                      boxSizing: "border-box",
-                      fontSize: "13px",
-                    }}
-                  />
-                </div>
-
-                <button
-                  type="button"
-                  onClick={handleTambahSoalKeKuis}
-                  style={{
-                    padding: "8px 14px",
-                    borderRadius: "8px",
-                    border: "1px solid #4f46e5",
-                    background: "#eef2ff",
-                    color: "#4338ca",
-                    fontWeight: 600,
-                    fontSize: "13px",
-                    cursor: "pointer",
-                  }}
-                >
-                  + Tambah Soal
-                </button>
-
-                {daftarSoal.length > 0 && (
-                  <div style={{ marginTop: "14px" }}>
+                  <div>
+                    <strong>
+                      #{idx + 1} {item.pertanyaan}
+                    </strong>
                     <div
                       style={{
                         fontSize: "12px",
-                        fontWeight: 600,
-                        color: "#334155",
-                        marginBottom: "8px",
+                        color: "#64748b",
+                        marginTop: "2px",
                       }}
                     >
-                      Soal dalam kuis ini ({daftarSoal.length}):
+                      {item.bloom} • {item.kesulitan} • {item.durasi_detik}{" "}
+                      detik
+                      {item.kunci_jawaban
+                        ? ` • Kunci: ${item.kunci_jawaban}`
+                        : ""}
                     </div>
-                    {daftarSoal.map((item, idx) => (
-                      <div
-                        key={item.id}
-                        style={{
-                          display: "flex",
-                          justifyContent: "space-between",
-                          alignItems: "center",
-                          gap: "10px",
-                          background: "#ffffff",
-                          border: "1px solid #e2e8f0",
-                          borderRadius: "8px",
-                          padding: "8px 12px",
-                          marginBottom: "6px",
-                          fontSize: "13px",
-                        }}
-                      >
-                        <div>
-                          <strong>#{idx + 1}</strong> {item.pertanyaan}
-                          {item.jawaban && (
-                            <span
-                              style={{
-                                display: "block",
-                                fontSize: "11px",
-                                color: "#047857",
-                                marginTop: "2px",
-                              }}
-                            >
-                              Kunci: {item.jawaban}
-                            </span>
-                          )}
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => handleHapusSoalDraft(item.id)}
-                          style={{
-                            border: "1px solid #fecaca",
-                            background: "#fef2f2",
-                            color: "#dc2626",
-                            borderRadius: "6px",
-                            padding: "4px 8px",
-                            fontSize: "11px",
-                            cursor: "pointer",
-                          }}
-                        >
-                          Hapus
-                        </button>
-                      </div>
-                    ))}
                   </div>
-                )}
-              </div>
 
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "flex-end",
-                  gap: "8px",
-                }}
-              >
-                <button
-                  type="button"
-                  onClick={tutupModal}
-                  style={{
-                    padding: "8px 14px",
-                    borderRadius: "8px",
-                    border: "1px solid #cbd5e1",
-                    background: "#ffffff",
-                    color: "#334155",
-                    cursor: "pointer",
-                    fontSize: "13px",
-                    fontWeight: 600,
-                  }}
-                >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  disabled={saving}
-                  style={{
-                    padding: "8px 16px",
-                    borderRadius: "8px",
-                    border: "none",
-                    background: "#4f46e5",
-                    color: "#ffffff",
-                    fontWeight: 600,
-                    fontSize: "13px",
-                    cursor: "pointer",
-                    opacity: saving ? 0.7 : 1,
-                  }}
-                >
-                  {saving
-                    ? "Menyimpan ke DB..."
-                    : `Simpan Kuis (${daftarSoal.length} Soal)`}
-                </button>
-              </div>
-            </form>
-          </div>
+                  <div style={{ display: "flex", gap: "6px", flexShrink: 0 }}>
+                    <button
+                      type="button"
+                      disabled={submitting}
+                      onClick={() => handleMulaiEditDraft(item)}
+                      style={{
+                        border: "1px solid #c7d2fe",
+                        background: "#eef2ff",
+                        color: "#3730a3",
+                        borderRadius: "8px",
+                        padding: "6px 10px",
+                        fontSize: "12px",
+                        fontWeight: 600,
+                        cursor: "pointer",
+                      }}
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      disabled={submitting}
+                      onClick={() => handleHapusSoalDraft(item.temp_id)}
+                      style={{
+                        border: "1px solid #fecaca",
+                        background: "#fff5f5",
+                        color: "#dc2626",
+                        borderRadius: "8px",
+                        padding: "6px 10px",
+                        fontSize: "12px",
+                        fontWeight: 600,
+                        cursor: "pointer",
+                      }}
+                    >
+                      Hapus
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
-      )}
-    </>
+
+        <div
+          style={{ display: "flex", justifyContent: "flex-end", gap: "10px" }}
+        >
+          <button
+            type="button"
+            disabled={submitting}
+            onClick={() => onClose?.()}
+            style={{
+              padding: "10px 16px",
+              borderRadius: "10px",
+              border: "1px solid #cbd5e1",
+              background: "#ffffff",
+              fontWeight: 600,
+              cursor: "pointer",
+            }}
+          >
+            Batal
+          </button>
+          <button
+            type="submit"
+            disabled={submitting}
+            style={{
+              padding: "10px 18px",
+              borderRadius: "10px",
+              border: "none",
+              background: submitting ? "#94a3b8" : "#4f46e5",
+              color: "#ffffff",
+              fontWeight: 600,
+              cursor: submitting ? "not-allowed" : "pointer",
+            }}
+          >
+            {submitting
+              ? "Menyimpan..."
+              : `Simpan Kuis (${daftarSoal.length} Soal)`}
+          </button>
+        </div>
+      </form>
+    </div>
   );
 }
-
-export default KuisBaru;

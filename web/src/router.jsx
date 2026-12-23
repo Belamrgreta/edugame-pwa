@@ -15,6 +15,10 @@ import KelasSiswa from "./pages/guru/KelasSiswa";
 import Laporan from "./pages/guru/Laporan";
 import Pengaturan from "./pages/guru/Pengaturan";
 
+// Halaman smartboard & game siswa
+import SmartboardGame from "./pages/guru/SmartboardGame";
+import MainGame from "./pages/siswa/MainGame";
+
 function getGuruSession() {
   try {
     const raw = localStorage.getItem("edugame_guru");
@@ -74,9 +78,15 @@ function AppRouter() {
         <Route path="pengaturan" element={<Pengaturan />} />
       </Route>
 
+      {/* Halaman game siswa (dari link join & QR) */}
+      <Route path="/main" element={<MainGame />} />
+      <Route path="/Edu.Game/main" element={<MainGame />} />
+
       {/* Halaman smartboard */}
+      <Route path="/smartboard" element={<SmartboardGame />} />
+      <Route path="/Edu.Game/smartboard" element={<SmartboardGame />} />
       <Route path="/arena" element={<ArenaLayout />}>
-        <Route index element={<div>Smartboard DOLAN</div>} />
+        <Route index element={<SmartboardGame />} />
       </Route>
 
       {/* Fallback rute tidak dikenal */}

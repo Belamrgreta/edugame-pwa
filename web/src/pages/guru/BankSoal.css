@@ -213,6 +213,247 @@
   margin: auto;
 }
 
+/* ALERTS & MODAL DETAIL SOAL */
+
+.bank-alert {
+  padding: 12px 16px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 500;
+  margin-bottom: 18px;
+  border: 1px solid transparent;
+}
+
+.bank-alert--error {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #b91c1c;
+}
+
+.bank-alert--info {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+  color: #1d4ed8;
+}
+
+.bank-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(25, 36, 59, 0.52);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  z-index: 90;
+}
+
+.bank-modal {
+  width: 100%;
+  max-width: 760px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background: white;
+  border: 1px solid #e7ecf4;
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 24px 56px rgba(25, 36, 59, 0.24);
+}
+
+.bank-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 14px;
+  padding-bottom: 16px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid #e7ecf4;
+}
+
+.bank-modal-header h3 {
+  margin: 0 0 4px;
+  font-size: 19px;
+}
+
+.bank-modal-meta {
+  font-size: 13px;
+  color: #8793a8;
+}
+
+.bank-modal-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.btn-modal-primary,
+.btn-modal-secondary,
+.btn-modal-danger {
+  padding: 8px 13px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.15s;
+}
+
+.btn-modal-primary {
+  background: #4058e8;
+  color: white;
+  border: 1px solid #4058e8;
+}
+
+.btn-modal-primary:hover:not(:disabled) {
+  background: #3348c7;
+}
+
+.btn-modal-secondary {
+  background: white;
+  color: #19243b;
+  border: 1px solid #dce3ef;
+}
+
+.btn-modal-secondary:hover:not(:disabled) {
+  background: #f4f7fb;
+}
+
+.btn-modal-danger {
+  background: #fff5f5;
+  color: #dc2626;
+  border: 1px solid #fecaca;
+}
+
+.btn-modal-danger:hover:not(:disabled) {
+  background: #fef2f2;
+}
+
+.bank-soal-form {
+  display: grid;
+  gap: 12px;
+  background: #f8fafd;
+  border: 1px solid #dce3ef;
+  border-radius: 13px;
+  padding: 16px;
+  margin-bottom: 20px;
+}
+
+.bank-soal-form-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #4058e8;
+}
+
+.bank-input,
+.bank-select,
+.bank-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #dce3ef;
+  border-radius: 9px;
+  background: white;
+  color: #19243b;
+  font-size: 13px;
+  font-family: inherit;
+  padding: 11px 13px;
+  outline: none;
+}
+
+.bank-textarea {
+  min-height: 82px;
+  resize: vertical;
+}
+
+.bank-input:focus,
+.bank-select:focus,
+.bank-textarea:focus {
+  border-color: #4058e8;
+  box-shadow: 0 0 0 3px rgba(64, 88, 232, 0.12);
+}
+
+.bank-form-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.bank-form-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.bank-form-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.bank-soal-list {
+  display: grid;
+  gap: 12px;
+}
+
+.bank-soal-item {
+  border: 1px solid #e7ecf4;
+  border-radius: 12px;
+  padding: 15px;
+  background: white;
+}
+
+.bank-soal-item.is-editing {
+  border-color: #4058e8;
+  background: #f9faff;
+}
+
+.bank-soal-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.bank-badge {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.bank-badge--bloom {
+  background: #eef2ff;
+  color: #4058dc;
+}
+
+.bank-badge--mudah {
+  background: #ddf7ef;
+  color: #159b79;
+}
+
+.bank-badge--sedang {
+  background: #fff0df;
+  color: #d97706;
+}
+
+.bank-badge--sulit {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.bank-soal-teks {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+  margin-bottom: 12px;
+}
+
+.bank-soal-actions {
+  display: flex;
+  gap: 8px;
+}
+
 /* RESPONSIVE */
 
 @media (max-width: 900px) {
@@ -248,7 +489,179 @@
     overflow-x: auto;
   }
 
-  .bank-grid {
+  .bank-grid,
+  .bank-form-grid-3,
+  .bank-form-grid-2 {
     grid-template-columns: 1fr;
   }
+
+  .bank-modal {
+    padding: 18px;
+  }
+}
+/* Paksa tampilan modal Detail Soal agar tidak balik ke gaya default browser */
+.bank-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.55);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 999;
+}
+
+.bank-modal {
+  width: 100%;
+  max-width: 720px;
+  max-height: 88vh;
+  overflow-y: auto;
+  background: #ffffff;
+  border-radius: 18px;
+  padding: 24px 26px;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25);
+  border: 1px solid #e2e8f0;
+  font-family: system-ui, -apple-system, sans-serif;
+}
+
+.bank-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  padding-bottom: 16px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid #eef2f6;
+}
+
+.bank-modal-header h3 {
+  margin: 0 0 4px;
+  font-size: 22px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.bank-modal-meta {
+  font-size: 13px;
+  color: #64748b;
+}
+
+.bank-modal-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.bank-soal-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.bank-soal-item {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 16px 18px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+.bank-soal-item.is-editing {
+  border-color: #4058e8;
+  background: #f8faff;
+}
+
+.bank-soal-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.bank-badge {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.bank-badge--bloom {
+  background: #eef2ff;
+  color: #4058dc;
+}
+
+.bank-badge--mudah {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.bank-badge--sedang {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.bank-badge--sulit {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.bank-soal-teks {
+  font-size: 15px;
+  font-weight: 600;
+  color: #0f172a;
+  margin-bottom: 14px;
+  line-height: 1.45;
+}
+
+.bank-soal-actions {
+  display: flex;
+  gap: 8px;
+}
+
+/* Tombol khusus modal (menangkal reset/default browser) */
+.bank-modal button {
+  -moz-appearance: none;
+  appearance: none;
+  -webkit-appearance: none;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 9px;
+  padding: 7px 14px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.btn-modal-primary {
+  background: #4058e8 !important;
+  color: #ffffff !important;
+  border: 1px solid #4058e8 !important;
+}
+
+.btn-modal-primary:hover {
+  background: #3146c7 !important;
+}
+
+.btn-modal-secondary {
+  background: #f8fafc !important;
+  color: #1e293b !important;
+  border: 1px solid #cbd5e1 !important;
+}
+
+.btn-modal-secondary:hover {
+  background: #eef2f6 !important;
+}
+
+.btn-modal-danger {
+  background: #fff5f5 !important;
+  color: #dc2626 !important;
+  border: 1px solid #fecaca !important;
+}
+
+.btn-modal-danger:hover {
+  background: #fee2e2 !important;
 }

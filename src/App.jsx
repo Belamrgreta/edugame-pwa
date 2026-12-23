@@ -1,70 +1,62 @@
-import { useState, useEffect } from "react";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+const express = require("express");
+const cors = require("cors");
 
-import Sidebar from "./components/Sidebar.jsx";
-import Navbar from "./components/Navbar.jsx";
+let sesiRoutes = null;
+let lobbyRoutes = null;
 
-import Dashboard from "./pages/Dashboard.jsx";
-import BankSoal from "./pages/BankSoal.jsx";
-import TambahSoal from "./pages/TambahSoal.jsx";
-import SesiGame from "./pages/SesiGame.jsx";
-import Pengaturan from "./pages/Pengaturan.jsx";
-import KelasSiswa from "./pages/KelasSiswa.jsx";
-import Laporan from "./pages/Laporan.jsx";
-
-import "./App.css";
-
-const STORAGE_KEY = "edugame_soal";
-
-function App() {
-  const [soal, setSoal] = useState(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      const parsed = saved ? JSON.parse(saved) : [];
-      return Array.isArray(parsed) ? parsed : [];
-    } catch {
-      return [];
-    }
-  });
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(soal));
-    } catch {
-      // Abaikan jika penyimpanan penuh atau diblokir
-    }
-  }, [soal]);
-
-  const tambahSoal = (dataBaru) => {
-    if (!dataBaru || !dataBaru.pertanyaan) return;
-    setSoal((prev) => [...prev, dataBaru]);
-  };
-
-  return (
-    <BrowserRouter basename="/Edu.Game">
-      <div className="app-container">
-        <Sidebar />
-
-        <main className="main-content">
-          <Navbar />
-
-          <Routes>
-            <Route path="/" element={<Dashboard soal={soal} />} />
-            <Route path="/bank-soal" element={<BankSoal soal={soal} />} />
-            <Route
-              path="/tambah-soal"
-              element={<TambahSoal tambahSoal={tambahSoal} />}
-            />
-            <Route path="/sesi-game" element={<SesiGame />} />
-            <Route path="/kelas-siswa" element={<KelasSiswa />} />
-            <Route path="/laporan" element={<Laporan />} />
-            <Route path="/pengaturan" element={<Pengaturan />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </main>
-      </div>
-    </BrowserRouter>
-  );
+try {
+  sesiRoutes = require("./routes/sesi.routes");
+} catch {
+  sesiRoutes = null;
 }
 
-export default App;
+try {
+  lobbyRoutes = require("./routes/lobby.routes");
+} catch {
+  lobbyRoutes = null;
+}
+
+const app = express();
+
+app.use(
+  cors({
+    origin: true,
+    credentials: true,
+  }),
+);
+app.use(express.json({ limit: "2mb" }));
+app.use(express.urlencoded({ extended: true }));
+
+app.get("/api/health", (req, res) => {
+  res.json({
+    ok: true,
+    service: "edugame-api",
+    routes: {
+      sesi: Boolean(sesiRoutes),
+      lobby: Boolean(lobbyRoutes),
+    },
+  });
+});
+
+if (sesiRoutes) {
+  app.use("/api", sesiRoutes);
+}
+
+if (lobbyRoutes) {
+  app.use("/api", lobbyRoutes);
+}
+
+app.use((req, res) => {
+  res.status(404).json({
+    message: `Route ${req.method} ${req.originalUrl} tidak ditemukan.`,
+  });
+});
+
+app.use((err, req, res, next) => {
+  console.error("[API ERROR]", err);
+  res.status(err?.status || 500).json({
+    message: err?.message || "Terjadi kesalahan pada server.",
+  });
+});
+
+module.exports = app;
