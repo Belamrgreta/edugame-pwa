@@ -8,6 +8,7 @@ import kuisRoutes from "./routes/kuis.routes.js";
 import soalRoutes from "./routes/soal.routes.js";
 import sesiRoutes from "./routes/sesi.routes.js";
 import laporanRoutes from "./routes/laporan.routes.js";
+import pengaturanRoutes from "./routes/pengaturan.routes.js";
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -31,6 +32,7 @@ app.use("/api/kuis", kuisRoutes);
 app.use("/api/soal", soalRoutes);
 app.use("/api/sesi", sesiRoutes);
 app.use("/api/laporan", laporanRoutes);
+app.use("/api/pengaturan", pengaturanRoutes);
 
 app.listen(PORT, () => {
   console.log(`Server API DOLAN berjalan di http://localhost:${PORT}`);

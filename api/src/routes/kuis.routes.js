@@ -1,216 +1,232 @@
-import { Router } from "express";
+import express from "express";
 import { db } from "../config/db.js";
-import { resolveGuruId } from "../utils/helpers.js";
 
-const router = Router();
+const router = express.Router();
 
+function resolveGuruId(req) {
+  const raw =
+    req.query?.guru_id ?? req.body?.guru_id ?? req.headers?.["x-guru-id"];
+  const num = Number(raw);
+  return Number.isInteger(num) && num > 0 ? num : null;
+}
+
+function mapTipeSoalKeDb(tipe) {
+  if (tipe === "essay" || tipe === "isian") return "isian";
+  if (tipe === "benar_salah") return "benar_salah";
+  return "pilihan_ganda";
+}
+
+// GET /api/kuis?guru_id=1
 router.get("/", async (req, res) => {
+  const guruId = resolveGuruId(req);
+  if (!guruId) {
+    return res.status(400).json({ message: "guru_id wajib disertakan" });
+  }
+
   try {
-    const guruId = await resolveGuruId(req);
     const [kuisRows] = await db.query(
-      "SELECT * FROM kuis WHERE guru_id = ? ORDER BY id DESC",
+      "SELECT * FROM `kuis` WHERE `guru_id` = ? ORDER BY `id` DESC",
       [guruId],
     );
 
-    if (kuisRows.length === 0) {
-      return res.json([]);
-    }
-
     const kuisIds = kuisRows.map((k) => k.id);
-    const [soalRows] = await db.query(
-      `SELECT * FROM soal WHERE kuis_id IN (${kuisIds.map(() => "?").join(",")}) ORDER BY id ASC`,
-      kuisIds,
-    );
-
-    const soalIds = soalRows.map((s) => s.id);
-    let opsiRows = [];
-    if (soalIds.length > 0) {
+    let soalRows = [];
+    if (kuisIds.length > 0) {
       const [rows] = await db.query(
-        `SELECT * FROM opsi WHERE soal_id IN (${soalIds.map(() => "?").join(",")}) ORDER BY huruf ASC`,
-        soalIds,
+        "SELECT * FROM `soal` WHERE `guru_id` = ? AND `kuis_id` IN (?) ORDER BY `id` ASC",
+        [guruId, kuisIds],
       );
-      opsiRows = rows;
+      soalRows = rows;
     }
 
-    const hasil = kuisRows.map((k) => {
-      const daftarSoal = soalRows
-        .filter((s) => s.kuis_id === k.id)
-        .map((s) => {
-          const opsiSoal = opsiRows.filter((o) => o.soal_id === s.id);
-          let opsiObj = null;
-          let kunciOpsi = null;
+    const hasil = kuisRows.map((k) => ({
+      ...k,
+      soal: soalRows
+        .filter((s) => Number(s.kuis_id) === Number(k.id))
+        .map((s) => ({
+          id: s.id,
+          guru_id: s.guru_id,
+          kuis_id: s.kuis_id,
+          pertanyaan: s.teks,
+          teks: s.teks,
+          tipe: s.tipe === "isian" ? "essay" : s.tipe,
+          jawaban: s.pembahasan || "",
+          pembahasan: s.pembahasan || "",
+          bloom: s.bloom || "C1",
+          kesulitan: s.kesulitan || "mudah",
+          durasi_detik: Number(s.durasi_detik) || 30,
+        })),
+    }));
 
-          if (opsiSoal.length > 0) {
-            opsiObj = {};
-            for (const o of opsiSoal) {
-              opsiObj[o.huruf] = o.teks;
-              if (o.is_kunci) {
-                kunciOpsi = `${o.huruf}. ${o.teks}`;
-              }
-            }
-          }
-
-          return {
-            id: s.id,
-            tipe: s.tipe === "isian" ? "essay" : s.tipe,
-            pertanyaan: s.teks,
-            opsi: opsiObj,
-            jawaban: kunciOpsi || s.pembahasan || "-",
-            bloom: s.bloom,
-            kesulitan: s.kesulitan,
-            durasi_detik: s.durasi_detik,
-          };
-        });
-
-      return {
-        id: k.id,
-        guru_id: k.guru_id,
-        judul: k.judul,
-        bab: k.bab || "Bab Umum",
-        mapel: k.mapel || "Matematika",
-        kelas_sasaran: k.kelas_sasaran || "",
-        status: k.status || "siap",
-        soal: daftarSoal,
-      };
-    });
-
-    res.json(hasil);
+    return res.json({ data: hasil });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    console.error("GET /api/kuis error:", err);
+    return res.status(500).json({ message: "Gagal mengambil data kuis" });
   }
 });
 
+// GET /api/kuis/:id/soal?guru_id=1
+router.get("/:id/soal", async (req, res) => {
+  const guruId = resolveGuruId(req);
+  const kuisId = Number(req.params.id);
+
+  if (!guruId || !kuisId) {
+    return res.status(400).json({ message: "guru_id dan id kuis wajib valid" });
+  }
+
+  try {
+    const [kuisRows] = await db.query(
+      "SELECT `id`, `guru_id`, `judul`, `bab`, `mapel` FROM `kuis` WHERE `id` = ? AND `guru_id` = ? LIMIT 1",
+      [kuisId, guruId],
+    );
+
+    if (!kuisRows || kuisRows.length === 0) {
+      return res
+        .status(404)
+        .json({ message: "Kuis tidak ditemukan untuk akun guru ini" });
+    }
+
+    const [soalRows] = await db.query(
+      "SELECT `id`, `guru_id`, `kuis_id`, `tipe`, `teks`, `bloom`, `kesulitan`, `durasi_detik`, `pembahasan` FROM `soal` WHERE `kuis_id` = ? AND `guru_id` = ? ORDER BY `id` ASC",
+      [kuisId, guruId],
+    );
+
+    return res.json({
+      kuis: kuisRows[0],
+      data: soalRows.map((s) => ({
+        id: s.id,
+        guru_id: s.guru_id,
+        kuis_id: s.kuis_id,
+        pertanyaan: s.teks,
+        teks: s.teks,
+        tipe: s.tipe === "isian" ? "essay" : s.tipe,
+        jawaban: s.pembahasan || "",
+        pembahasan: s.pembahasan || "",
+        bloom: s.bloom || "C1",
+        kesulitan: s.kesulitan || "mudah",
+        durasi_detik: Number(s.durasi_detik) || 30,
+      })),
+    });
+  } catch (err) {
+    console.error("GET /api/kuis/:id/soal error:", err);
+    return res
+      .status(500)
+      .json({ message: "Gagal mengambil detail soal dari database" });
+  }
+});
+
+// POST /api/kuis
 router.post("/", async (req, res) => {
+  const guruId = resolveGuruId(req);
+  const judul = String(req.body?.judul || "").trim();
+  const bab = String(req.body?.bab || "Bab Umum").trim();
+  const mapel = String(req.body?.mapel || "Matematika").trim();
+  const soalList = Array.isArray(req.body?.soal) ? req.body.soal : [];
+
+  if (!guruId) {
+    return res.status(400).json({ message: "guru_id wajib disertakan" });
+  }
+  if (!judul) {
+    return res.status(400).json({ message: "Judul kuis wajib diisi" });
+  }
+
   const conn = await db.getConnection();
   try {
     await conn.beginTransaction();
-    const guruId = await resolveGuruId(req);
-    const {
-      judul,
-      bab = "Bab Umum",
-      mapel = "Matematika",
-      kelas_sasaran = null,
-      status = "siap",
-      soal = [],
-    } = req.body;
 
-    const [kuisRes] = await conn.query(
-      "INSERT INTO kuis (guru_id, judul, mapel, bab, kelas_sasaran, status) VALUES (?, ?, ?, ?, ?, ?)",
-      [guruId, judul.trim(), mapel, bab.trim(), kelas_sasaran, status],
+    const [insertKuis] = await conn.query(
+      "INSERT INTO `kuis` (`guru_id`, `judul`, `bab`, `mapel`) VALUES (?, ?, ?, ?)",
+      [guruId, judul, bab, mapel],
     );
 
-    const kuisId = kuisRes.insertId;
+    const kuisId = insertKuis.insertId;
     const soalTersimpan = [];
 
-    for (const item of soal) {
-      const tipeDb =
-        item.tipe === "essay" ? "isian" : item.tipe || "pilihan_ganda";
-      const teksSoal = item.pertanyaan || item.teks || "";
-      const bloomDb = item.bloom || "C1";
-      const kesulitanDb = item.kesulitan || "mudah";
-      const durasiDb = Number(item.durasi_detik) || 30;
-      const pembahasanDb =
-        tipeDb === "isian"
-          ? item.jawaban || item.pembahasan || ""
-          : item.pembahasan || null;
+    for (const item of soalList) {
+      const teksSoal = String(item?.pertanyaan ?? item?.teks ?? "").trim();
+      if (!teksSoal) continue;
 
-      const [soalRes] = await conn.query(
-        "INSERT INTO soal (kuis_id, tipe, teks, bloom, kesulitan, durasi_detik, pembahasan) VALUES (?, ?, ?, ?, ?, ?, ?)",
+      const tipeDb = mapTipeSoalKeDb(item?.tipe);
+      const bloom = ["C1", "C2", "C3", "C4", "C5", "C6"].includes(item?.bloom)
+        ? item.bloom
+        : "C1";
+      const kesulitan = ["mudah", "sedang", "sulit"].includes(item?.kesulitan)
+        ? item.kesulitan
+        : "mudah";
+      const durasiDetik =
+        Number(item?.durasi_detik) > 0 ? Number(item.durasi_detik) : 30;
+      const pembahasan = item?.jawaban || item?.pembahasan || null;
+
+      const [insertSoal] = await conn.query(
+        "INSERT INTO `soal` (`guru_id`, `kuis_id`, `tipe`, `teks`, `bloom`, `kesulitan`, `durasi_detik`, `pembahasan`) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
         [
+          guruId,
           kuisId,
           tipeDb,
-          teksSoal.trim(),
-          bloomDb,
-          kesulitanDb,
-          durasiDb,
-          pembahasanDb,
+          teksSoal,
+          bloom,
+          kesulitan,
+          durasiDetik,
+          pembahasan,
         ],
       );
 
-      const soalId = soalRes.insertId;
-      let opsiObj = null;
-      let jawabanTampil = item.jawaban || "-";
-
-      if (
-        tipeDb === "pilihan_ganda" &&
-        item.opsi &&
-        typeof item.opsi === "object"
-      ) {
-        opsiObj = {};
-        const hurufKunci =
-          typeof item.jawaban === "string" && item.jawaban.includes(".")
-            ? item.jawaban.split(".")[0].trim().toUpperCase()
-            : "A";
-
-        for (const huruf of ["A", "B", "C", "D"]) {
-          if (item.opsi[huruf] !== undefined && item.opsi[huruf] !== null) {
-            const teksOpsi = String(item.opsi[huruf]).trim();
-            const isKunci = huruf === hurufKunci;
-            opsiObj[huruf] = teksOpsi;
-            if (isKunci) {
-              jawabanTampil = `${huruf}. ${teksOpsi}`;
-            }
-
-            await conn.query(
-              "INSERT INTO opsi (soal_id, huruf, teks, is_kunci) VALUES (?, ?, ?, ?)",
-              [soalId, huruf, teksOpsi, isKunci],
-            );
-          }
-        }
-      }
-
       soalTersimpan.push({
-        id: soalId,
-        tipe: item.tipe || "pilihan_ganda",
-        pertanyaan: teksSoal.trim(),
-        opsi: opsiObj,
-        jawaban: jawabanTampil,
+        ...item,
+        id: insertSoal.insertId,
+        guru_id: guruId,
+        kuis_id: kuisId,
+        pertanyaan: teksSoal,
+        teks: teksSoal,
       });
     }
 
     await conn.commit();
-    res.status(201).json({
-      id: kuisId,
-      guru_id: guruId,
-      judul: judul.trim(),
-      bab: bab.trim(),
-      mapel,
-      kelas_sasaran: kelas_sasaran || "",
-      status,
-      soal: soalTersimpan,
+
+    return res.status(201).json({
+      message: "Kuis berhasil disimpan ke database",
+      data: {
+        id: kuisId,
+        guru_id: guruId,
+        judul,
+        bab,
+        mapel,
+        soal: soalTersimpan,
+      },
     });
   } catch (err) {
     await conn.rollback();
-    res.status(500).json({ error: err.message });
+    console.error("POST /api/kuis error:", err);
+    return res
+      .status(500)
+      .json({ message: "Gagal menyimpan kuis ke database" });
   } finally {
     conn.release();
   }
 });
 
+// DELETE /api/kuis/:id
 router.delete("/:id", async (req, res) => {
-  const conn = await db.getConnection();
+  const guruId = resolveGuruId(req);
+  const kuisId = Number(req.params.id);
+
+  if (!guruId || !kuisId) {
+    return res.status(400).json({ message: "Parameter tidak valid" });
+  }
+
   try {
-    await conn.beginTransaction();
-    const [soalRows] = await conn.query(
-      "SELECT id FROM soal WHERE kuis_id = ?",
-      [req.params.id],
-    );
-    if (soalRows.length > 0) {
-      const soalIds = soalRows.map((s) => s.id);
-      await conn.query(
-        `DELETE FROM opsi WHERE soal_id IN (${soalIds.map(() => "?").join(",")})`,
-        soalIds,
-      );
-      await conn.query("DELETE FROM soal WHERE kuis_id = ?", [req.params.id]);
-    }
-    await conn.query("DELETE FROM kuis WHERE id = ?", [req.params.id]);
-    await conn.commit();
-    res.json({ deleted: true });
+    await db.query("DELETE FROM `soal` WHERE `kuis_id` = ? AND `guru_id` = ?", [
+      kuisId,
+      guruId,
+    ]);
+    await db.query("DELETE FROM `kuis` WHERE `id` = ? AND `guru_id` = ?", [
+      kuisId,
+      guruId,
+    ]);
+    return res.json({ message: "Kuis berhasil dihapus" });
   } catch (err) {
-    await conn.rollback();
-    res.status(500).json({ error: err.message });
-  } finally {
-    conn.release();
+    console.error("DELETE /api/kuis/:id error:", err);
+    return res.status(500).json({ message: "Gagal menghapus kuis" });
   }
 });
 

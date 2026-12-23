@@ -2,6 +2,17 @@ import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 
 const KUIS_STORAGE_KEY = "cerdasku_bank_kuis";
+const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:3001/api";
+
+function getGuruAuth() {
+  try {
+    const raw = localStorage.getItem("edugame_guru");
+    const parsed = raw ? JSON.parse(raw) : null;
+    return parsed && typeof parsed === "object" ? parsed : null;
+  } catch {
+    return null;
+  }
+}
 
 function TambahSoal({
   isOpen = true,
@@ -36,20 +47,60 @@ function TambahSoal({
   const [mapelSoal, setMapelSoal] = useState(
     defaultMapel === "Semua" ? "Matematika" : defaultMapel,
   );
+  const [saving, setSaving] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
 
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem(KUIS_STORAGE_KEY);
-      const parsed = saved ? JSON.parse(saved) : [];
-      if (Array.isArray(parsed)) {
-        setKuisList(parsed);
-        if (!targetKuisId && parsed.length > 0) {
-          setTargetKuisId(String(parsed[0].id));
+    let active = true;
+
+    async function loadKuis() {
+      const guru = getGuruAuth();
+      try {
+        const res = await fetch(`${API_BASE}/kuis`, {
+          headers: {
+            ...(guru?.token ? { Authorization: `Bearer ${guru.token}` } : {}),
+            ...(guru?.id ? { "x-guru-id": String(guru.id) } : {}),
+          },
+        });
+        if (res.ok) {
+          const data = await res.json();
+          const list = Array.isArray(data)
+            ? data
+            : Array.isArray(data?.data)
+              ? data.data
+              : [];
+          if (active && list.length > 0) {
+            setKuisList(list);
+            localStorage.setItem(KUIS_STORAGE_KEY, JSON.stringify(list));
+            setTargetKuisId((prev) => prev || String(list[0].id));
+            return;
+          }
         }
+      } catch {
+        // Fallback ke localStorage jika API kuis belum tersedia
       }
-    } catch {
-      // Abaikan jika gagal membaca localStorage
+
+      try {
+        const saved = localStorage.getItem(KUIS_STORAGE_KEY);
+        const parsed = saved ? JSON.parse(saved) : [];
+        if (active && Array.isArray(parsed)) {
+          setKuisList(parsed);
+          setTargetKuisId(
+            (prev) => prev || (parsed.length > 0 ? String(parsed[0].id) : ""),
+          );
+        }
+      } catch {
+        // Abaikan jika gagal membaca localStorage
+      }
     }
+
+    if (isOpen) {
+      loadKuis();
+    }
+
+    return () => {
+      active = false;
+    };
   }, [isOpen]);
 
   const handleBatal = () => {
@@ -60,9 +111,14 @@ function TambahSoal({
     }
   };
 
-  const handleSimpanSoal = (e) => {
+  const handleSimpanSoal = async (e) => {
     e.preventDefault();
-    if (!pertanyaan.trim()) return;
+    setErrorMsg("");
+
+    if (!pertanyaan.trim()) {
+      setErrorMsg("Pertanyaan wajib diisi.");
+      return;
+    }
 
     let jawabanFinal = "";
     let opsiFinal = null;
@@ -75,68 +131,101 @@ function TambahSoal({
         D: opsiPG.D.trim(),
       };
       if (!opsiBersih.A || !opsiBersih.B || !opsiBersih.C || !opsiBersih.D) {
+        setErrorMsg("Semua opsi A, B, C, dan D wajib diisi.");
         return;
       }
       opsiFinal = opsiBersih;
       jawabanFinal = `${kunciPG}. ${opsiBersih[kunciPG]}`;
     } else {
-      if (!jawabanEssay.trim()) return;
+      if (!jawabanEssay.trim()) {
+        setErrorMsg("Jawaban essay wajib diisi.");
+        return;
+      }
       jawabanFinal = jawabanEssay.trim();
     }
 
-    const soalObj = {
-      id: Date.now(),
+    const guru = getGuruAuth();
+    const kuisIdAngka = targetKuisId ? Number(targetKuisId) : null;
+
+    const payload = {
+      kuis_id: kuisIdAngka,
+      guru_id: guru?.id ?? null,
+      mapel: mapelSoal,
       tipe: tipeSoal,
       pertanyaan: pertanyaan.trim(),
       opsi: opsiFinal,
+      kunci_jawaban: tipeSoal === "pilihan_ganda" ? kunciPG : jawabanFinal,
       jawaban: jawabanFinal,
     };
 
+    setSaving(true);
     try {
-      const saved = localStorage.getItem(KUIS_STORAGE_KEY);
-      const listLama = saved ? JSON.parse(saved) : [];
-      const listAman = Array.isArray(listLama) ? listLama : [];
+      const res = await fetch(`${API_BASE}/soal`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(guru?.token ? { Authorization: `Bearer ${guru.token}` } : {}),
+          ...(guru?.id ? { "x-guru-id": String(guru.id) } : {}),
+        },
+        body: JSON.stringify(payload),
+      });
 
-      let updatedList;
-      if (listAman.length === 0) {
-        updatedList = [
-          {
-            id: Date.now() + 1,
-            judul: `Kuis ${mapelSoal}`,
-            bab: "Bank Soal Umum",
-            mapel: mapelSoal,
-            soal: [soalObj],
-          },
-        ];
-      } else {
-        const idTujuan = Number(targetKuisId);
-        const adaKuis = listAman.some((k) => k.id === idTujuan);
-        const kuisIdFinal = adaKuis ? idTujuan : listAman[0].id;
-
-        updatedList = listAman.map((k) =>
-          k.id === kuisIdFinal
-            ? {
-                ...k,
-                soal: [...(Array.isArray(k.soal) ? k.soal : []), soalObj],
-              }
-            : k,
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(
+          body?.message ||
+            body?.error ||
+            `Gagal menyimpan soal ke database (${res.status}).`,
         );
       }
 
-      localStorage.setItem(KUIS_STORAGE_KEY, JSON.stringify(updatedList));
-      setKuisList(updatedList);
-    } catch {
-      // Abaikan jika gagal menyimpan ke localStorage
-    }
+      const savedData =
+        body?.data && typeof body.data === "object" ? body.data : body;
+      const soalObj = {
+        id: savedData?.id ?? Date.now(),
+        kuis_id: savedData?.kuis_id ?? kuisIdAngka,
+        tipe: tipeSoal,
+        pertanyaan: pertanyaan.trim(),
+        opsi: opsiFinal,
+        jawaban: jawabanFinal,
+      };
 
-    if (typeof onCreated === "function") {
-      onCreated(soalObj);
-    }
+      // Sinkronkan cache lokal agar tampilan langsung terupdate
+      try {
+        const saved = localStorage.getItem(KUIS_STORAGE_KEY);
+        const listLama = saved ? JSON.parse(saved) : [];
+        const listAman = Array.isArray(listLama) ? listLama : [];
 
-    if (asModal && typeof onClose === "function") {
-      onClose();
-    } else {
-      navigate("/guru/bank-soal");
+        if (listAman.length > 0) {
+          const idTujuan = Number(soalObj.kuis_id || targetKuisId);
+          const updatedList = listAman.map((k) =>
+            k.id === idTujuan
+              ? {
+                  ...k,
+                  soal: [...(Array.isArray(k.soal) ? k.soal : []), soalObj],
+                }
+              : k,
+          );
+          localStorage.setItem(KUIS_STORAGE_KEY, JSON.stringify(updatedList));
+          setKuisList(updatedList);
+        }
+      } catch {
+        // Abaikan jika gagal update cache lokal
+      }
+
+      if (typeof onCreated === "function") {
+        onCreated(soalObj);
+      }
+
+      if (asModal && typeof onClose === "function") {
+        onClose();
+      } else {
+        navigate("/guru/bank-soal");
+      }
+    } catch (err) {
+      setErrorMsg(err?.message || "Gagal terhubung ke server API.");
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -160,6 +249,24 @@ function TambahSoal({
       }}
     >
       <h3 style={{ margin: "0 0 14px" }}>Tambah Soal</h3>
+
+      {errorMsg && (
+        <div
+          role="alert"
+          style={{
+            marginBottom: "12px",
+            padding: "10px 12px",
+            borderRadius: "8px",
+            background: "#fef2f2",
+            border: "1px solid #fecaca",
+            color: "#b91c1c",
+            fontSize: "13px",
+          }}
+        >
+          {errorMsg}
+        </div>
+      )}
+
       <form onSubmit={handleSimpanSoal}>
         {kuisList.length > 0 ? (
           <div style={{ marginBottom: "12px" }}>
@@ -412,6 +519,7 @@ function TambahSoal({
         >
           <button
             type="button"
+            disabled={saving}
             onClick={handleBatal}
             style={{
               padding: "8px 14px",
@@ -425,6 +533,7 @@ function TambahSoal({
           </button>
           <button
             type="submit"
+            disabled={saving}
             style={{
               padding: "8px 16px",
               borderRadius: "8px",
@@ -432,10 +541,11 @@ function TambahSoal({
               background: "#4f46e5",
               color: "#ffffff",
               fontWeight: 600,
-              cursor: "pointer",
+              cursor: saving ? "not-allowed" : "pointer",
+              opacity: saving ? 0.7 : 1,
             }}
           >
-            Simpan Soal
+            {saving ? "Menyimpan..." : "Simpan Soal"}
           </button>
         </div>
       </form>

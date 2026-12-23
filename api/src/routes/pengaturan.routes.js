@@ -3,7 +3,16 @@ import { db } from "../config/db.js";
 
 const router = Router();
 
-function parseSmartboard(raw) {
+let cachedColumns = null;
+
+async function getTableColumns() {
+  if (cachedColumns) return cachedColumns;
+  const [rows] = await db.query("SHOW COLUMNS FROM pengaturan_guru");
+  cachedColumns = new Set(rows.map((r) => r.Field));
+  return cachedColumns;
+}
+
+function parseJsonArray(raw) {
   if (!raw) return [];
   if (Array.isArray(raw)) return raw;
   try {
@@ -14,30 +23,114 @@ function parseSmartboard(raw) {
   }
 }
 
-function formatRowToState(row) {
+function mapRowToResponse(row = {}) {
+  const namaLengkap = row.nama_lengkap ?? row.nama ?? "";
+  const mapelUtama = row.mapel_utama ?? row.mapel ?? "Matematika";
+  const inisial =
+    row.inisial ||
+    (namaLengkap
+      ? namaLengkap
+          .trim()
+          .split(/\s+/)
+          .slice(0, 2)
+          .map((w) => w[0]?.toUpperCase() || "")
+          .join("")
+      : "BM") ||
+    "BM";
+
   return {
-    id: row.id,
+    id: row.id ?? 1,
     guruId: row.guru_id ?? null,
-    inisial: row.inisial || "RZ",
-    fotoUrl: row.foto_url || "",
-    namaLengkap: row.nama_lengkap || "",
-    email: row.email || "",
-    mapelUtama: row.mapel_utama || "Matematika",
-    sekolah: row.sekolah || "",
-    smartboardTerhubung: parseSmartboard(row.smartboard_terhubung),
-    durasiDefault: row.durasi_default || "30 detik",
-    modeDefault: row.mode_default || "Latihan (semua main sampai akhir)",
-    tampilkanPembahasan: Boolean(row.tampilkan_pembahasan),
-    efekSuaraSmartboard: Boolean(row.efek_suara_smartboard),
-    acakUrutanOpsi: Boolean(row.acak_urutan_opsi),
+    inisial,
+    fotoUrl: row.foto_url ?? "",
+    namaLengkap,
+    email: row.email ?? "",
+    mapelUtama,
+    sekolah: row.sekolah ?? "",
+    smartboardTerhubung: parseJsonArray(row.smartboard_terhubung),
+    durasiDefault: row.durasi_default ?? "30 detik",
+    modeDefault: row.mode_default ?? "Latihan (semua main sampai akhir)",
+    tampilkanPembahasan:
+      row.tampilkan_pembahasan !== undefined
+        ? Boolean(row.tampilkan_pembahasan)
+        : true,
+    efekSuaraSmartboard:
+      row.efek_suara_smartboard !== undefined
+        ? Boolean(row.efek_suara_smartboard)
+        : true,
+    acakUrutanOpsi:
+      row.acak_urutan_opsi !== undefined ? Boolean(row.acak_urutan_opsi) : true,
     keluarOtomatisSmartboard:
-      row.keluar_otomatis_smartboard || "30 menit tidak aktif",
-    pengingatSesiTerjadwal: Boolean(row.pengingat_sesi_terjadwal),
-    ringkasanMingguanEmail: Boolean(row.ringkasan_mingguan_email),
+      row.keluar_otomatis_smartboard ?? "30 menit tidak aktif",
+    pengingatSesiTerjadwal:
+      row.pengingat_sesi_terjadwal !== undefined
+        ? Boolean(row.pengingat_sesi_terjadwal)
+        : true,
+    ringkasanMingguanEmail:
+      row.ringkasan_mingguan_email !== undefined
+        ? Boolean(row.ringkasan_mingguan_email)
+        : false,
   };
 }
 
-router.get("/", async (req, res) => {
+function buildFieldEntries(body = {}, columns = new Set()) {
+  const namaLengkap = String(body.namaLengkap ?? body.nama ?? "").trim();
+  const mapelUtama = String(
+    body.mapelUtama ?? body.mapel ?? "Matematika",
+  ).trim();
+  const inisial =
+    String(body.inisial || "").trim() ||
+    (namaLengkap
+      ? namaLengkap
+          .split(/\s+/)
+          .slice(0, 2)
+          .map((w) => w[0]?.toUpperCase() || "")
+          .join("")
+      : "BM") ||
+    "BM";
+
+  const candidatePairs = [
+    ["inisial", inisial],
+    ["foto_url", String(body.fotoUrl ?? "")],
+    ["nama_lengkap", namaLengkap],
+    ["nama", namaLengkap],
+    ["email", String(body.email ?? "").trim()],
+    ["mapel_utama", mapelUtama],
+    ["mapel", mapelUtama],
+    ["sekolah", String(body.sekolah ?? "").trim()],
+    [
+      "smartboard_terhubung",
+      JSON.stringify(
+        Array.isArray(body.smartboardTerhubung) ? body.smartboardTerhubung : [],
+      ),
+    ],
+    ["durasi_default", String(body.durasiDefault ?? "30 detik")],
+    [
+      "mode_default",
+      String(body.modeDefault ?? "Latihan (semua main sampai akhir)"),
+    ],
+    ["tampilkan_pembahasan", body.tampilkanPembahasan ? 1 : 0],
+    ["efek_suara_smartboard", body.efekSuaraSmartboard ? 1 : 0],
+    ["acak_urutan_opsi", body.acakUrutanOpsi ? 1 : 0],
+    [
+      "keluar_otomatis_smartboard",
+      String(body.keluarOtomatisSmartboard ?? "30 menit tidak aktif"),
+    ],
+    ["pengingat_sesi_terjadwal", body.pengingatSesiTerjadwal ? 1 : 0],
+    ["ringkasan_mingguan_email", body.ringkasanMingguanEmail ? 1 : 0],
+  ];
+
+  // Jika tabel punya nama dan nama_lengkap, atau mapel dan mapel_utama, pastikan nilai sinkron
+  const uniqueMap = new Map();
+  for (const [col, val] of candidatePairs) {
+    if (columns.has(col) && !uniqueMap.has(col)) {
+      uniqueMap.set(col, val);
+    }
+  }
+  return Array.from(uniqueMap.entries());
+}
+
+router.get("/", async (_req, res) => {
   try {
     const [rows] = await db.query(
       "SELECT * FROM pengaturan_guru ORDER BY id ASC LIMIT 1",
@@ -45,18 +138,25 @@ router.get("/", async (req, res) => {
     if (!rows || rows.length === 0) {
       return res.json({ data: null });
     }
-    return res.json({ data: formatRowToState(rows[0]) });
+    return res.json({ data: mapRowToResponse(rows[0]) });
   } catch (err) {
+    cachedColumns = null;
     return res.status(500).json({ error: err.message });
   }
 });
 
 router.put("/", async (req, res) => {
   try {
-    const body = req.body || {};
-    const smartboardJson = JSON.stringify(
-      Array.isArray(body.smartboardTerhubung) ? body.smartboardTerhubung : [],
-    );
+    const columns = await getTableColumns();
+    const entries = buildFieldEntries(req.body || {}, columns);
+
+    if (entries.length === 0) {
+      return res
+        .status(400)
+        .json({
+          error: "Tidak ada kolom valid yang cocok pada pengaturan_guru.",
+        });
+    }
 
     const [existing] = await db.query(
       "SELECT id FROM pengaturan_guru ORDER BY id ASC LIMIT 1",
@@ -64,76 +164,31 @@ router.put("/", async (req, res) => {
 
     if (existing.length > 0) {
       const targetId = existing[0].id;
+      const setClause = entries.map(([col]) => `${col} = ?`).join(", ");
+      const values = [...entries.map(([, val]) => val), targetId];
       await db.query(
-        `UPDATE pengaturan_guru SET
-          inisial = ?,
-          foto_url = ?,
-          nama_lengkap = ?,
-          email = ?,
-          mapel_utama = ?,
-          sekolah = ?,
-          smartboard_terhubung = ?,
-          durasi_default = ?,
-          mode_default = ?,
-          tampilkan_pembahasan = ?,
-          efek_suara_smartboard = ?,
-          acak_urutan_opsi = ?,
-          keluar_otomatis_smartboard = ?,
-          pengingat_sesi_terjadwal = ?,
-          ringkasan_mingguan_email = ?
-        WHERE id = ?`,
-        [
-          body.inisial || "RZ",
-          body.fotoUrl || "",
-          body.namaLengkap || "",
-          body.email || "",
-          body.mapelUtama || "Matematika",
-          body.sekolah || "",
-          smartboardJson,
-          body.durasiDefault || "30 detik",
-          body.modeDefault || "Latihan (semua main sampai akhir)",
-          body.tampilkanPembahasan ? 1 : 0,
-          body.efekSuaraSmartboard ? 1 : 0,
-          body.acakUrutanOpsi ? 1 : 0,
-          body.keluarOtomatisSmartboard || "30 menit tidak aktif",
-          body.pengingatSesiTerjadwal ? 1 : 0,
-          body.ringkasanMingguanEmail ? 1 : 0,
-          targetId,
-        ],
+        `UPDATE pengaturan_guru SET ${setClause} WHERE id = ?`,
+        values,
       );
     } else {
+      const colsSql = entries.map(([col]) => col).join(", ");
+      const placeholders = entries.map(() => "?").join(", ");
+      const values = entries.map(([, val]) => val);
       await db.query(
-        `INSERT INTO pengaturan_guru (
-          inisial, foto_url, nama_lengkap, email, mapel_utama, sekolah,
-          smartboard_terhubung, durasi_default, mode_default,
-          tampilkan_pembahasan, efek_suara_smartboard, acak_urutan_opsi,
-          keluar_otomatis_smartboard, pengingat_sesi_terjadwal, ringkasan_mingguan_email
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [
-          body.inisial || "RZ",
-          body.fotoUrl || "",
-          body.namaLengkap || "",
-          body.email || "",
-          body.mapelUtama || "Matematika",
-          body.sekolah || "",
-          smartboardJson,
-          body.durasiDefault || "30 detik",
-          body.modeDefault || "Latihan (semua main sampai akhir)",
-          body.tampilkanPembahasan ? 1 : 0,
-          body.efekSuaraSmartboard ? 1 : 0,
-          body.acakUrutanOpsi ? 1 : 0,
-          body.keluarOtomatisSmartboard || "30 menit tidak aktif",
-          body.pengingatSesiTerjadwal ? 1 : 0,
-          body.ringkasanMingguanEmail ? 1 : 0,
-        ],
+        `INSERT INTO pengaturan_guru (${colsSql}) VALUES (${placeholders})`,
+        values,
       );
     }
 
     const [updated] = await db.query(
       "SELECT * FROM pengaturan_guru ORDER BY id ASC LIMIT 1",
     );
-    return res.json({ data: formatRowToState(updated[0]) });
+    return res.json({
+      message: "Pengaturan berhasil disimpan ke database.",
+      data: mapRowToResponse(updated[0]),
+    });
   } catch (err) {
+    cachedColumns = null;
     return res.status(500).json({ error: err.message });
   }
 });

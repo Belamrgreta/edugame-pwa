@@ -11,6 +11,7 @@ const STORAGE_KEYS = {
   kelas: "dolan_kelas_siswa_v1",
   sesi: "cerdasku_sesi_game",
   laporan: "cerdasku_laporan_sesi",
+  pengaturan: "dolan_pengaturan_guru_v1",
 };
 
 function bacaLocalStorage(key, fallback = []) {
@@ -116,11 +117,10 @@ export async function ambilDaftarKuis() {
 }
 
 export async function simpanKuis(payloadKuis) {
-  const data = await panggil("/kuis", {
+  return panggil("/kuis", {
     method: "POST",
     body: JSON.stringify(payloadKuis),
   });
-  return data;
 }
 
 export async function hapusKuis(kuisId) {
@@ -286,6 +286,17 @@ export async function ambilPesertaLaporan(sesiId) {
   }
 }
 
+export async function ambilAnalitikLaporan(filter = {}) {
+  const params = new URLSearchParams();
+  if (filter.kelas) params.set("kelas", filter.kelas);
+  if (filter.kuis) params.set("kuis", filter.kuis);
+  if (filter.periode) params.set("periode", filter.periode);
+
+  const qs = params.toString();
+  const data = await panggil(`/laporan/analitik${qs ? `?${qs}` : ""}`);
+  return data || null;
+}
+
 // ==========================================
 // PENGATURAN GURU & APLIKASI
 // ==========================================
@@ -294,11 +305,7 @@ export async function ambilPengaturan() {
   try {
     const data = await panggil("/pengaturan");
     if (data && typeof data === "object" && !Array.isArray(data)) {
-      try {
-        localStorage.setItem(STORAGE_KEYS.pengaturan, JSON.stringify(data));
-      } catch {
-        // Abaikan jika storage penuh
-      }
+      tulisLocalStorage(STORAGE_KEYS.pengaturan, data);
       return data;
     }
   } catch {
@@ -314,33 +321,12 @@ export async function ambilPengaturan() {
 }
 
 export async function simpanPengaturan(payloadPengaturan) {
-  try {
-    localStorage.setItem(
-      STORAGE_KEYS.pengaturan,
-      JSON.stringify(payloadPengaturan),
-    );
-  } catch {
-    // Abaikan jika storage penuh
-  }
+  tulisLocalStorage(STORAGE_KEYS.pengaturan, payloadPengaturan);
 
-  try {
-    return await panggil("/pengaturan", {
-      method: "PUT",
-      body: JSON.stringify(payloadPengaturan),
-    });
-  } catch {
-    return payloadPengaturan;
-  }
-}
-export async function ambilAnalitikLaporan(filter = {}) {
-  const params = new URLSearchParams();
-  if (filter.kelas) params.set("kelas", filter.kelas);
-  if (filter.kuis) params.set("kuis", filter.kuis);
-  if (filter.periode) params.set("periode", filter.periode);
-
-  const qs = params.toString();
-  const data = await panggil(`/laporan/analitik${qs ? `?${qs}` : ""}`);
-  return data || null;
+  return panggil("/pengaturan", {
+    method: "PUT",
+    body: JSON.stringify(payloadPengaturan),
+  });
 }
 
 export { bacaLocalStorage, tulisLocalStorage, STORAGE_KEYS };

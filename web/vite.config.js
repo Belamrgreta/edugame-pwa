@@ -5,4 +5,12 @@ import { defineConfig } from "vite";
 export default defineConfig({
   base: "/Edu.Game/",
   plugins: [react()],
+  server: {
+    proxy: {
+      "/api": {
+        target: "http://localhost:3001", // ganti sesuai port backend Express kamu
+        changeOrigin: true,
+      },
+    },
+  },
 });

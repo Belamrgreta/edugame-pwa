@@ -41,7 +41,7 @@ function App() {
   };
 
   return (
-    <BrowserRouter>
+    <BrowserRouter basename="/Edu.Game">
       <div className="app-container">
         <Sidebar />
 
@@ -50,20 +50,16 @@ function App() {
 
           <Routes>
             <Route path="/" element={<Dashboard soal={soal} />} />
-            <Route
-              path="/tambah-soal"
-              element={<TambahSoal tambahSoal={tambahSoal} />}
-            />
-            <Route path="*" element={<Navigate to="/" replace />} />
-            <Route path="/bank-soal" element={<BankSoal />} />
+            <Route path="/bank-soal" element={<BankSoal soal={soal} />} />
             <Route
               path="/tambah-soal"
               element={<TambahSoal tambahSoal={tambahSoal} />}
             />
             <Route path="/sesi-game" element={<SesiGame />} />
+            <Route path="/kelas-siswa" element={<KelasSiswa />} />
+            <Route path="/laporan" element={<Laporan />} />
             <Route path="/pengaturan" element={<Pengaturan />} />
-            <Route path="/Kelas-Siswa" element={<KelasSiswa />} />
-            <Route path="/Laporan" element={<Laporan />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </main>
       </div>

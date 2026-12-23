@@ -3,6 +3,8 @@ import { Routes, Route, Navigate } from "react-router-dom";
 import GuruLayout from "./layouts/GuruLayout";
 import ArenaLayout from "./layouts/ArenaLayout";
 
+import LoginGuru from "./pages/guru/LoginGuru";
+
 // Halaman guru
 import Dashboard from "./pages/guru/Dashboard";
 import BankSoal from "./pages/guru/BankSoal";
@@ -13,13 +15,52 @@ import KelasSiswa from "./pages/guru/KelasSiswa";
 import Laporan from "./pages/guru/Laporan";
 import Pengaturan from "./pages/guru/Pengaturan";
 
+function getGuruSession() {
+  try {
+    const raw = localStorage.getItem("edugame_guru");
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && parsed.id ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function RequireGuru({ children }) {
+  const guru = getGuruSession();
+  if (!guru) {
+    return <Navigate to="/guru/login" replace />;
+  }
+  return children;
+}
+
 function AppRouter() {
   return (
     <Routes>
       <Route path="/" element={<Navigate to="/guru" replace />} />
 
-      {/* Halaman guru (semua di dalam GuruLayout agar sidebar & header tetap tampil) */}
-      <Route path="/guru" element={<GuruLayout />}>
+      {/* Halaman login & daftar akun guru */}
+      <Route path="/guru/login" element={<LoginGuru />} />
+
+      {/* Alias rute agar /Edu.Game/tambah-soal tidak blank */}
+      <Route
+        path="/tambah-soal"
+        element={<Navigate to="/guru/tambah-soal" replace />}
+      />
+      <Route
+        path="/soal/baru"
+        element={<Navigate to="/guru/soal/baru" replace />}
+      />
+
+      {/* Halaman guru */}
+      <Route
+        path="/guru"
+        element={
+          <RequireGuru>
+            <GuruLayout />
+          </RequireGuru>
+        }
+      >
         <Route index element={<Dashboard />} />
         <Route path="bank-soal" element={<BankSoal />} />
         <Route path="tambah-soal" element={<TambahSoal />} />
@@ -37,6 +78,9 @@ function AppRouter() {
       <Route path="/arena" element={<ArenaLayout />}>
         <Route index element={<div>Smartboard DOLAN</div>} />
       </Route>
+
+      {/* Fallback rute tidak dikenal */}
+      <Route path="*" element={<Navigate to="/guru" replace />} />
     </Routes>
   );
 }
